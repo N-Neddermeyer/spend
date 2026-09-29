@@ -1,0 +1,78 @@
+# CLAUDE.md — App de Controle de Gastos Pessoal
+
+## Visão geral
+App desktop **local e pessoal** (um único usuário, só Windows/PC) para planejar finanças:
+- Renda: salário bruto → descontos (INSS/IRRF) → líquido
+- Gastos fixos mensais
+- Compras parceladas (comprometimento da renda futura)
+- Wishlist: itens que o usuário pensa em comprar, com **agente de IA local** que entende o produto e faz cotação de preço médio
+
+Fora do escopo (não implementar sem pedido explícito): gastos variáveis do dia a dia, sincronização, nuvem, login, versão mobile, investimentos.
+
+## Stack
+- **Electron** + **React** + **TypeScript** (Vite)
+- **SQLite** via `better-sqlite3` (arquivo local em `app.getPath('userData')`)
+- **Ollama** em `http://localhost:11434` para o agente (modelo configurável; padrão `qwen3:4b`; hardware alvo: RTX 3060 notebook 6 GB)
+- Testes: **Vitest**
+- Node gerenciado por **fnm** (não assumir Node global)
+
+## Arquitetura
+- **Main process** é dono do banco, das chamadas ao Ollama e da busca web. Nunca acessar SQLite ou rede pelo renderer.
+- **Renderer** (React) fala com o main só via IPC exposto no `preload` com `contextBridge`. `nodeIntegration: false`, `contextIsolation: true`.
+- Lógica financeira pura em `src/core/` (sem Electron, sem I/O) para ser testável.
+
+```
+src/
+  main/        # Electron main: db, ipc handlers, agente
+  preload/     # contextBridge
+  renderer/    # React (telas e componentes)
+  core/        # cálculos financeiros puros + testes
+  agent/       # fluxo do agente, prompts, providers de busca
+```
+
+## Regras críticas
+1. **Dinheiro sempre em centavos (inteiro).** Nunca usar float para valores monetários. Formatar para BRL só na UI.
+2. **Tabelas de INSS e IRRF ficam no banco (tabela `tabelas_impostos`, com vigência), nunca hardcoded.** Elas mudam por ano. Se não souber os valores vigentes, perguntar ao usuário em vez de inventar.
+3. **Todo cálculo em `src/core/` precisa de teste unitário** antes de ser usado na UI.
+4. Não adicionar dependências novas sem perguntar.
+5. Datas em ISO (`YYYY-MM-DD`); competência mensal como `YYYY-MM`.
+6. UI em **português do Brasil**.
+
+## Modelo de dados (base)
+- `renda` — salario_bruto, vigente_desde (histórico para aumentos)
+- `tabelas_impostos` — tipo (INSS/IRRF), faixas (JSON), vigente_desde
+- `gastos_fixos` — nome, valor, dia_vencimento, categoria, ativo
+- `parcelados` — descricao, valor_total, num_parcelas, data_primeira_parcela, origem_wishlist_id (nullable)
+- `wishlist` — item, especificacao (JSON refinado pelo agente), prioridade, prazo_desejado, status (desejado | comprado | desistiu)
+- `cotacoes` — wishlist_id, minimo, mediana, maximo, fontes (JSON: loja, url, preço), consultado_em
+- `config` — chave/valor (modelo Ollama, taxa CDI, limite de comprometimento etc.)
+
+Ao marcar item da wishlist como comprado, perguntar se foi à vista ou parcelado e criar o registro correspondente.
+
+## Agente de cotação
+Fluxo em etapas, cada chamada ao LLM com **saída JSON validada** (schema via `zod`; formato `format` do Ollama):
+1. **Desambiguação** — recebe o texto livre ("geladeira") e devolve perguntas objetivas (máx. 4) sobre o que falta: capacidade, modelo, marca, novo/usado etc.
+2. **Especificação** — com as respostas, gera a especificação final + termos de busca.
+3. **Busca** — via interface `SearchProvider` (implementação: [DEFINIR]). O LLM não inventa preço: preços vêm só de resultados de busca.
+4. **Extração e agregação** — LLM extrai (loja, preço, url) dos resultados; o **código** (não o LLM) descarta outliers e calcula mínimo/mediana/máximo.
+5. **Persistência** — salva em `cotacoes` com data.
+
+Regras do agente:
+- Timeout e tratamento de erro em toda chamada ao Ollama; mostrar na UI se o Ollama não estiver rodando.
+- Prompts ficam em `src/agent/prompts/`, versionados, nunca inline espalhados.
+- Se o modelo retornar JSON inválido, tentar 1 vez de novo e depois reportar erro.
+
+## Fases (seguir em ordem; não pular)
+1. **Núcleo** — renda + cálculo INSS/IRRF, gastos fixos, parcelados, dashboard com sobra projetada 12 meses.
+2. **Wishlist + agente** — desambiguação, cotação, histórico de preços.
+3. **Inteligência** — "posso comprar?" (simulação de impacto), à vista × parcelado com CDI, limite de comprometimento, re-cotação e alerta de queda.
+
+## Comandos
+- `npm run dev` — app em modo dev
+- `npm test` — testes (Vitest)
+- `npm run lint` / `npm run typecheck`
+- `npm run build` — gera instalador
+
+## Decisões em aberto
+- Provider de busca web do agente
+- Modelo padrão final do Ollama (testar `qwen3:4b` vs `qwen3:8b`; manter `num_ctx` baixo, ~8k, para caber na VRAM)
