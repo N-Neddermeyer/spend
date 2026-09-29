@@ -1,0 +1,16 @@
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--esp-4);
+}
+
+.vazio {
+  font-size: var(--fonte-xl);
+  font-weight: var(--peso-forte);
+  color: var(--cor-texto-suave);
+}
+
+.dica {
+  margin-top: var(--esp-6);
+  color: var(--cor-texto-suave);
+}

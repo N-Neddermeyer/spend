@@ -1,0 +1,13 @@
+.card {
+  background: var(--cor-superficie);
+  border: var(--borda-fina) solid var(--cor-borda);
+  border-radius: var(--raio);
+  padding: var(--esp-6);
+}
+
+.titulo {
+  font-size: var(--fonte-sm);
+  font-weight: var(--peso-regular);
+  color: var(--cor-texto-suave);
+  margin-bottom: var(--esp-2);
+}

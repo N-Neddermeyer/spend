@@ -1,0 +1,44 @@
+/*
+ * Única fonte de cores, espaços, raio e tipografia (SPEC §1.1).
+ * Base: fundo #17292B e destaque #376166; os demais tons derivam deles.
+ * Contraste medido (WCAG):
+ *   --cor-texto        sobre fundo 13.1 · superfície 11.2 · superfície-2 9.0 · destaque 5.9
+ *   --cor-texto-suave  sobre fundo 7.6  · superfície 6.5  · superfície-2 5.2  (não usar sobre destaque)
+ *   --cor-destaque-texto sobre fundo 6.5 · superfície 5.6 · superfície-2 4.5
+ */
+:root {
+  --cor-fundo: #17292b;
+  --cor-superficie: #1e3538;
+  --cor-superficie-2: #27444a;
+  --cor-borda: #2f4e52;
+  --cor-destaque: #376166;
+  --cor-destaque-hover: #417178;
+  --cor-destaque-texto: #7fb3b8;
+  --cor-texto: #e8f0f0;
+  --cor-texto-suave: #a3bcbd;
+
+  --esp-1: 4px;
+  --esp-2: 8px;
+  --esp-3: 12px;
+  --esp-4: 16px;
+  --esp-6: 24px;
+  --esp-8: 32px;
+  --esp-12: 48px;
+
+  --raio: 8px;
+  --borda-fina: 1px;
+  --largura-menu: 64px;
+  --icone: 20px;
+  --tamanho-logo: 28px;
+
+  --fonte: 'Inter Variable', system-ui, sans-serif;
+  --peso-regular: 400;
+  --peso-forte: 600;
+  --fonte-sm: 13px;
+  --fonte-md: 15px;
+  --fonte-lg: 20px;
+  --fonte-xl: 32px;
+  --altura-linha: 1.5;
+
+  --transicao: 120ms ease-out;
+}

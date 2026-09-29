@@ -1,19 +1,38 @@
-import { useEffect, useState } from 'react'
+import { Suspense, useState } from 'react'
+import { Logo } from './ui/Logo'
+import { TELAS, type IdTela } from './app/telas'
+import estilos from './App.module.css'
 
 export function App() {
-  const [statusIpc, setStatusIpc] = useState('verificando IPC…')
-
-  useEffect(() => {
-    window.api
-      .invocar('app:ping', { mensagem: 'renderer' })
-      .then((resultado) => setStatusIpc(resultado.ok ? resultado.dados.resposta : `erro: ${resultado.erro}`))
-      .catch((erro: unknown) => setStatusIpc(`erro: ${String(erro)}`))
-  }, [])
+  const [idAtual, setIdAtual] = useState<IdTela>('dashboard')
+  const tela = TELAS.find((candidata) => candidata.id === idAtual) ?? TELAS[0]
+  const Conteudo = tela.componente
 
   return (
-    <main>
-      <h1>SPEND</h1>
-      <p>{statusIpc}</p>
-    </main>
+    <div className={estilos.shell}>
+      <nav className={estilos.menu} aria-label="Navegação principal">
+        <span className={estilos.logo}>
+          <Logo />
+        </span>
+        {TELAS.map(({ id, rotulo, icone: Icone }) => (
+          <button
+            key={id}
+            type="button"
+            className={estilos.item}
+            aria-label={rotulo}
+            title={rotulo}
+            aria-current={id === idAtual ? 'page' : undefined}
+            onClick={() => setIdAtual(id)}
+          >
+            <Icone strokeWidth={1.5} aria-hidden />
+          </button>
+        ))}
+      </nav>
+      <main className={estilos.conteudo}>
+        <Suspense fallback={null}>
+          <Conteudo />
+        </Suspense>
+      </main>
+    </div>
   )
 }

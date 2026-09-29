@@ -1,0 +1,4 @@
+.titulo {
+  font-size: var(--fonte-lg);
+  margin-bottom: var(--esp-8);
+}
