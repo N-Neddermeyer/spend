@@ -24,7 +24,7 @@ export function App() {
             aria-current={id === idAtual ? 'page' : undefined}
             onClick={() => setIdAtual(id)}
           >
-            <Icone strokeWidth={1.5} aria-hidden />
+            <Icone aria-hidden />
           </button>
         ))}
       </nav>

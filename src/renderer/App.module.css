@@ -53,9 +53,11 @@
 .item svg {
   width: var(--icone);
   height: var(--icone);
+  stroke-width: var(--traco);
 }
 
 .logo svg {
   width: var(--tamanho-logo);
   height: var(--tamanho-logo);
+  stroke-width: var(--traco);
 }

@@ -36,5 +36,5 @@ button {
 
 :focus-visible {
   outline: var(--borda-fina) solid var(--cor-destaque-texto);
-  outline-offset: 2px;
+  outline-offset: var(--esp-1);
 }

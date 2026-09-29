@@ -2,7 +2,7 @@
 
 ## Como usar este plano
 - Execute **uma task por vez**, na ordem, e só quando for pedido ("execute a próxima task").
-- Uma task só termina quando cumpre a Definição de pronto (SPEC §6): `testador` ✅ em typecheck, lint e testes, e `revisor` aprovado. Depois disso, marque `[x]` e faça um commit `T-XX: título`.
+- Uma task só termina quando cumpre a Definição de pronto (SPEC §6): `testador` ✅ em typecheck, lint e testes, e `revisor` aprovado. Depois disso, marque `[x]`; o commit e o push são feitos pelo usuário (sugestão de mensagem: `T-XX: título`).
 - Toda decisão tomada que não esteja no SPEC.md vira **uma linha** na seção *Decisões*.
 - IDs nunca são renumerados. Para inserir uma task, use sufixo (`T-05a`). Para cancelar, marque `[-]`.
 - Tasks com decisão pendente (D-x) não começam antes de a decisão ser tomada.
@@ -75,7 +75,7 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` concluída · `[-]` cancela
   - Existe teste de virada de ano.
 
 ### T-05 · Tema, logo e shell
-- [ ] Concluída
+- [x] Concluída
 - **Objetivo:** criar os tokens a partir de `#17292B` e `#376166`, a fonte Inter, a logo (moeda com "$") e o shell com navegação por estado entre telas placeholder.
 - **Arquivos:** `src/renderer/theme/tokens.css`, `src/renderer/ui/Logo.tsx`, `src/renderer/ui/Money.tsx`, `src/renderer/ui/Card.tsx`, `src/renderer/App.tsx`
 - **Depende de:** T-02, T-04
