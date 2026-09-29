@@ -20,13 +20,17 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` concluída · `[-]` cancela
 | D5 | Modelo padrão | `qwen3:4b`; reavaliar na T-20 contra `qwen3:8b` | aprovada |
 | D6 | Carga das tabelas de imposto | Valores vigentes, informados pelo usuário, entram como migração de dados (um ano = uma migração) | proposta |
 | D7 | Compra à vista da wishlist | Vira parcelado de 1× na competência da compra | proposta |
+| D8 | Node e Electron (T-01) | Node 20 global (sem fnm) por escolha do usuário; por isso Electron fixado na 39, última compatível, já fora da janela de suporte | aprovada |
+| D9 | Config do ESLint (T-01) | `eslint.config.mjs`, porque o package não é `"type": "module"` (main/preload saem em CJS, exigido pelo preload com sandbox) | aprovada |
+| D10 | Competência (T-04) | Utilitários `YYYY-MM` em `core/competencia.ts`, separados de `vigencia.ts`, porque parcelados e projeção também usam | aprovada |
+| D11 | Reajuste no meio do mês (T-04) | Valor com `vigenteDesde` no dia 15 vale para a competência inteira. Revisar junto com D1 antes da T-08 | proposta |
 
 ---
 
 ## Fase 0 — Esqueleto
 
 ### T-01 · Scaffold, git e ferramentas
-- [ ] Concluída
+- [x] Concluída
 - **Objetivo:** criar o projeto electron-vite (React + TS strict) com git, ESLint e Vitest configurados.
 - **Arquivos:** `package.json`, `electron.vite.config.ts`, `tsconfig*.json`, `eslint.config.mjs`, `vitest.config.ts`
 - **Depende de:** —
@@ -56,9 +60,9 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` concluída · `[-]` cancela
   - Os testes rodam com o `better-sqlite3` na ABI certa (a estratégia escolhida fica registrada em Decisões).
 
 ### T-04 · Dinheiro e vigência
-- [ ] Concluída
+- [x] Concluída
 - **Objetivo:** criar `core/money.ts` (centavos, parse e formatação BRL, divisão sem perder centavo) e `core/vigencia.ts` (valor vigente numa competência).
-- **Arquivos:** `src/core/money.ts`, `src/core/money.test.ts`, `src/core/vigencia.ts`, `src/core/vigencia.test.ts`
+- **Arquivos:** `src/core/money.ts`, `src/core/money.test.ts`, `src/core/competencia.ts`, `src/core/competencia.test.ts`, `src/core/vigencia.ts`, `src/core/vigencia.test.ts`
 - **Depende de:** T-01
 - **Aceite:**
   - `dividir(100000, 3)` retorna `[33334, 33333, 33333]`; o parse aceita "1234,5", "1.234,50" e "R$ 1.234,50".
