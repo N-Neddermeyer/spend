@@ -1,0 +1,94 @@
+import { describe, expect, it, vi } from 'vitest'
+import { canais } from '../../shared/ipc'
+import { criarDespachante, ErroParaUsuario, registrarHandlers, type Handlers } from './index'
+
+const handlers: Handlers = {
+  'app:ping': ({ mensagem }) => ({ resposta: `pong: ${mensagem}`, recebidoEm: '2026-09-29' }),
+}
+
+const ERRO_INESPERADO = { ok: false, erro: 'Erro inesperado. Veja o log do aplicativo.' }
+
+describe('despachante IPC', () => {
+  it('valida a entrada e chama o handler', async () => {
+    const despachar = criarDespachante(handlers)
+    expect(await despachar('app:ping', { mensagem: 'oi' })).toEqual({
+      ok: true,
+      dados: { resposta: 'pong: oi', recebidoEm: '2026-09-29' },
+    })
+  })
+
+  it('rejeita entrada inválida sem chamar o handler', async () => {
+    const handler = vi.fn(handlers['app:ping'])
+    const despachar = criarDespachante({ ...handlers, 'app:ping': handler })
+
+    const resultados = await Promise.all([
+      despachar('app:ping', { mensagem: '' }),
+      despachar('app:ping', { mensagem: 42 }),
+      despachar('app:ping', undefined),
+    ])
+
+    for (const resultado of resultados) {
+      expect(resultado.ok).toBe(false)
+      if (!resultado.ok) expect(resultado.erro).toMatch(/^Entrada inválida/)
+    }
+    expect(handler).not.toHaveBeenCalled()
+  })
+
+  it('rejeita canal desconhecido, inclusive nomes herdados de Object', async () => {
+    const despachar = criarDespachante(handlers)
+    expect(await despachar('fs:apagar', {})).toEqual({ ok: false, erro: 'Canal desconhecido: fs:apagar' })
+    expect((await despachar('toString', {})).ok).toBe(false)
+  })
+
+  it('repassa a mensagem de ErroParaUsuario', async () => {
+    const despachar = criarDespachante({
+      'app:ping': () => {
+        throw new ErroParaUsuario('Cadastre a renda primeiro')
+      },
+    })
+    expect(await despachar('app:ping', { mensagem: 'oi' })).toEqual({ ok: false, erro: 'Cadastre a renda primeiro' })
+  })
+
+  it('esconde detalhes de erro inesperado e de saída fora do contrato', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const erroInterno = criarDespachante({
+      'app:ping': () => {
+        throw new Error('SQLITE_CANTOPEN C:\\Users\\x\\spend.db')
+      },
+    })
+    const saidaInvalida = criarDespachante({ 'app:ping': () => ({ resposta: 1 }) as never })
+
+    expect(await erroInterno('app:ping', { mensagem: 'oi' })).toEqual(ERRO_INESPERADO)
+    expect(await saidaInvalida('app:ping', { mensagem: 'oi' })).toEqual(ERRO_INESPERADO)
+    expect(log).toHaveBeenCalledTimes(2)
+    log.mockRestore()
+  })
+})
+
+describe('registrarHandlers', () => {
+  const ORIGEM = 'file:///C:/spend/out/renderer/index.html'
+
+  function registrar() {
+    const ipcMain = { handle: vi.fn() }
+    registrarHandlers(ipcMain, handlers, (url) => url.startsWith(ORIGEM))
+    const [, callback] = ipcMain.handle.mock.calls[0] as [string, (evento: unknown, entrada: unknown) => unknown]
+    return { ipcMain, callback }
+  }
+
+  it('registra exatamente os canais do contrato', () => {
+    const { ipcMain } = registrar()
+    expect(ipcMain.handle.mock.calls.map(([canal]) => canal)).toEqual(Object.keys(canais))
+  })
+
+  it('repassa a entrada da origem permitida ao despachante', async () => {
+    const { callback } = registrar()
+    expect(await callback({ senderFrame: { url: ORIGEM } }, { mensagem: 'oi' })).toMatchObject({ ok: true })
+  })
+
+  it('recusa mensagem de outra origem ou sem frame', async () => {
+    const { callback } = registrar()
+    const recusa = { ok: false, erro: 'Origem não autorizada' }
+    expect(await callback({ senderFrame: { url: 'https://site-malicioso.com' } }, { mensagem: 'oi' })).toEqual(recusa)
+    expect(await callback({ senderFrame: null }, { mensagem: 'oi' })).toEqual(recusa)
+  })
+})

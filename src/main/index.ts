@@ -1,5 +1,12 @@
 import { join } from 'node:path'
-import { app, BrowserWindow, dialog } from 'electron'
+import { pathToFileURL } from 'node:url'
+import { app, BrowserWindow, dialog, ipcMain } from 'electron'
+import { handlersApp } from './ipc/app'
+import { registrarHandlers } from './ipc/index'
+
+const DEV_SERVER = process.env['ELECTRON_RENDERER_URL']
+const ARQUIVO_RENDERER = join(__dirname, '../renderer/index.html')
+const ORIGEM_RENDERER = DEV_SERVER ?? pathToFileURL(ARQUIVO_RENDERER).href
 
 function falharAoIniciar(erro: unknown): void {
   dialog.showErrorBox('SPEND não conseguiu iniciar', erro instanceof Error ? erro.message : String(erro))
@@ -25,14 +32,14 @@ function criarJanela(): void {
   janela.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   janela.webContents.on('will-navigate', (evento) => evento.preventDefault())
 
-  const devServer = process.env['ELECTRON_RENDERER_URL']
-  const carregamento = devServer ? janela.loadURL(devServer) : janela.loadFile(join(__dirname, '../renderer/index.html'))
+  const carregamento = DEV_SERVER ? janela.loadURL(DEV_SERVER) : janela.loadFile(ARQUIVO_RENDERER)
   carregamento.catch(falharAoIniciar)
 }
 
 app
   .whenReady()
   .then(() => {
+    registrarHandlers(ipcMain, { ...handlersApp }, (url) => url.startsWith(ORIGEM_RENDERER))
     criarJanela()
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) criarJanela()

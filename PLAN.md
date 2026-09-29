@@ -24,6 +24,9 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` concluída · `[-]` cancela
 | D9 | Config do ESLint (T-01) | `eslint.config.mjs`, porque o package não é `"type": "module"` (main/preload saem em CJS, exigido pelo preload com sandbox) | aprovada |
 | D10 | Competência (T-04) | Utilitários `YYYY-MM` em `core/competencia.ts`, separados de `vigencia.ts`, porque parcelados e projeção também usam | aprovada |
 | D11 | Reajuste no meio do mês (T-04) | Valor com `vigenteDesde` no dia 15 vale para a competência inteira. Revisar junto com D1 antes da T-08 | proposta |
+| D12 | Formato do IPC (T-02) | Preload expõe só `invocar(canal, entrada)`, com import apenas de tipo (sandbox não carrega zod); o main valida canal, entrada e saída e sempre responde `Resultado` (`{ok, dados}` ou `{ok:false, erro}`) em vez de lançar erro | aprovada |
+| D13 | zod (T-02) | `zod` 4.6.5 fixado; previsto na stack do SPEC §2 | aprovada |
+| D14 | Erros no main (T-02) | Só `ErroParaUsuario` chega ao renderer com a mensagem original; demais erros viram mensagem genérica e são registrados com `console.error` (único console liberado, só no main). IPC recusa origem diferente do renderer | aprovada |
 
 ---
 
@@ -41,14 +44,14 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` concluída · `[-]` cancela
   - `git init` feito, com o primeiro commit.
 
 ### T-02 · Contrato IPC tipado
-- [ ] Concluída
+- [x] Concluída
 - **Objetivo:** fazer de `shared/ipc.ts` a fonte única dos canais, com o preload e o registro de handlers gerados a partir dele.
-- **Arquivos:** `src/shared/ipc.ts`, `src/preload/index.ts`, `src/main/ipc/index.ts`, `src/renderer/env.d.ts`
+- **Arquivos:** `src/shared/ipc.ts`, `src/preload/index.ts`, `src/main/ipc/index.ts` + `.test.ts`, `src/main/ipc/app.ts`, `src/renderer/env.d.ts`
 - **Depende de:** T-01
 - **Aceite:**
   - O canal `app:ping` funciona de ponta a ponta, com tipos inferidos no renderer.
   - Entrada inválida é rejeitada pelo zod antes do handler (teste).
-  - Nenhuma string de canal aparece fora de `shared/ipc.ts`.
+  - Nenhuma string de canal solta: fora de `shared/ipc.ts`, só literais checadas pelo tipo `NomeCanal`.
 
 ### T-03 · Banco e migrações
 - [ ] Concluída

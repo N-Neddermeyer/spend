@@ -29,6 +29,10 @@ export default tseslint.config(
     rules: proibir(camada('renderer')),
   },
   {
+    files: ['src/main/**/*.ts'],
+    rules: { 'no-console': ['error', { allow: ['error'] }] },
+  },
+  {
     files: ['src/renderer/**/*.{ts,tsx}'],
     plugins: { 'react-hooks': reactHooks },
     rules: {
