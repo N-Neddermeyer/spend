@@ -27,6 +27,8 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` concluída · `[-]` cancela
 | D12 | Formato do IPC (T-02) | Preload expõe só `invocar(canal, entrada)`, com import apenas de tipo (sandbox não carrega zod); o main valida canal, entrada e saída e sempre responde `Resultado` (`{ok, dados}` ou `{ok:false, erro}`) em vez de lançar erro | aprovada |
 | D13 | zod (T-02) | `zod` 4.6.5 fixado; previsto na stack do SPEC §2 | aprovada |
 | D14 | Erros no main (T-02) | Só `ErroParaUsuario` chega ao renderer com a mensagem original; demais erros viram mensagem genérica e são registrados com `console.error` (único console liberado, só no main). IPC recusa origem diferente do renderer | aprovada |
+| D15 | ABI do better-sqlite3 (T-03) | `.npmrc` com `runtime=electron` + `target=<versão do Electron>` faz o npm baixar o binário pré-compilado do Electron (não há VS Build Tools na máquina). `npm test` roda o Vitest pelo Node do Electron (`scripts/test.mjs`). **Ao atualizar o Electron, atualizar o `target` do `.npmrc`.** `@electron/rebuild` dispensado | aprovada |
+| D16 | Migrações (T-03) | SQL embutido no build via `import.meta.glob`; todas as pendentes numa transação só; tabelas `STRICT`; app recusa banco de versão mais nova; backup automático `spend.db.vN-<timestamp>.bak` (VACUUM INTO) antes de migrar banco existente | aprovada |
 
 ---
 
@@ -54,9 +56,9 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` concluída · `[-]` cancela
   - Nenhuma string de canal solta: fora de `shared/ipc.ts`, só literais checadas pelo tipo `NomeCanal`.
 
 ### T-03 · Banco e migrações
-- [ ] Concluída
+- [x] Concluída
 - **Objetivo:** abrir o SQLite em `userData` e aplicar as migrações via `PRAGMA user_version`, em transação.
-- **Arquivos:** `src/main/db/connection.ts`, `src/main/db/migrate.ts`, `src/main/db/migrate.test.ts`, `src/main/db/migrations/001_config.sql`
+- **Arquivos:** `src/main/db/connection.ts`, `src/main/db/migrate.ts`, `src/main/db/migrate.test.ts`, `src/main/db/migrations/001_config.sql`, `.npmrc`, `scripts/test.mjs`
 - **Depende de:** T-01
 - **Aceite:**
   - As migrações são aplicadas uma única vez; migração com erro faz rollback (teste com banco em memória).

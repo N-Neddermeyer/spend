@@ -1,6 +1,8 @@
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { app, BrowserWindow, dialog, ipcMain } from 'electron'
+import { abrirBanco, fazerBackup } from './db/connection'
+import { haMigracoesPendentes, migrar, versaoDoBanco } from './db/migrate'
 import { handlersApp } from './ipc/app'
 import { registrarHandlers } from './ipc/index'
 
@@ -39,6 +41,14 @@ function criarJanela(): void {
 app
   .whenReady()
   .then(() => {
+    const caminhoBanco = join(app.getPath('userData'), 'spend.db')
+    const banco = abrirBanco(caminhoBanco)
+    app.on('will-quit', () => banco.close())
+
+    const versao = versaoDoBanco(banco)
+    if (versao > 0 && haMigracoesPendentes(banco)) fazerBackup(banco, `${caminhoBanco}.v${versao}-${Date.now()}.bak`)
+    migrar(banco)
+
     registrarHandlers(ipcMain, { ...handlersApp }, (url) => url.startsWith(ORIGEM_RENDERER))
     criarJanela()
     app.on('activate', () => {

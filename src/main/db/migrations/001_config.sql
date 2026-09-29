@@ -1,0 +1,4 @@
+CREATE TABLE config (
+  chave TEXT PRIMARY KEY,
+  valor TEXT NOT NULL
+) STRICT;
