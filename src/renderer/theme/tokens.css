@@ -31,6 +31,7 @@
   --icone: 20px;
   --tamanho-logo: 28px;
   --traco: 1.5;
+  --opacidade-desabilitado: 0.5;
 
   --fonte: 'Inter Variable', system-ui, sans-serif;
   --peso-regular: 400;

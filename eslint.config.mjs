@@ -37,6 +37,8 @@ export default tseslint.config(
     plugins: { 'react-hooks': reactHooks },
     rules: {
       ...reactHooks.configs.recommended.rules,
+      // Diálogos nativos travam o teclado dos campos no Electron/Windows; confirmar dentro da página.
+      'no-alert': 'error',
       ...proibir(camada('main'), camada('preload'), camada('agent'), NATIVOS),
     },
   },

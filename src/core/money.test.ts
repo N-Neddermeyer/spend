@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dividir, formatarReais, parseReais, somar } from './money'
+import { dividir, dividirArredondando, formatarReais, parseReais, somar } from './money'
 
 const NBSP = String.fromCharCode(0xa0)
 
@@ -41,6 +41,29 @@ describe('somar', () => {
 
   it('rejeita float', () => {
     expect(() => somar(10, 0.1)).toThrow()
+  })
+})
+
+describe('dividirArredondando', () => {
+  it('arredonda meio para cima', () => {
+    expect(dividirArredondando(121575, 1000)).toBe(122)
+    expect(dividirArredondando(121574, 1000)).toBe(122)
+    expect(dividirArredondando(121499, 1000)).toBe(121)
+    expect(dividirArredondando(15, 10)).toBe(2)
+    expect(dividirArredondando(14, 10)).toBe(1)
+    expect(dividirArredondando(0, 7)).toBe(0)
+    expect(dividirArredondando(30, 10)).toBe(3)
+  })
+
+  it('não estoura perto do maior inteiro seguro', () => {
+    expect(dividirArredondando(Number.MAX_SAFE_INTEGER, 10)).toBe(900719925474099)
+    expect(dividirArredondando(Number.MAX_SAFE_INTEGER - 1, 2)).toBe(4503599627370495)
+  })
+
+  it('rejeita entradas inválidas', () => {
+    expect(() => dividirArredondando(-1, 10)).toThrow()
+    expect(() => dividirArredondando(1.5, 10)).toThrow()
+    expect(() => dividirArredondando(10, 0)).toThrow()
   })
 })
 

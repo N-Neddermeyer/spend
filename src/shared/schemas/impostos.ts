@@ -68,6 +68,17 @@ export const tabelaImpostoSchema = z.discriminatedUnion('tipo', [
 
 export const tipoImpostoSchema = z.enum(['INSS', 'IRRF'])
 
+export const detalheIrrfSchema = z.object({
+  deducaoAplicada: z.enum(['legal', 'simplificada']),
+  deducao: z.number().int(),
+  base: z.number().int(),
+  impostoTabela: z.number().int(),
+  reducao: z.number().int(),
+  irrf: z.number().int(),
+})
+
+export type DetalheIrrf = z.infer<typeof detalheIrrfSchema>
+
 export type TipoImposto = z.infer<typeof tipoImpostoSchema>
 export type TabelaImposto = z.infer<typeof tabelaImpostoSchema>
 export type TabelaInss = Extract<TabelaImposto, { tipo: 'INSS' }>

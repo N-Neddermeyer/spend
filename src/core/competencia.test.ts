@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { competenciaDe, ehCompetencia, mesesEntre, somarMeses } from './competencia'
+import {
+  competenciaDe,
+  ehCompetencia,
+  formatarCompetencia,
+  formatarData,
+  mesesEntre,
+  somarMeses,
+} from './competencia'
 
 describe('competência', () => {
   it('extrai a competência de uma data ISO', () => {
@@ -29,6 +36,14 @@ describe('competência', () => {
   it('conta meses entre competências', () => {
     expect(mesesEntre('2026-11', '2027-02')).toBe(3)
     expect(mesesEntre('2027-02', '2026-11')).toBe(-3)
+  })
+
+  it('formata data e competência em pt-BR', () => {
+    expect(formatarData('2026-07-15')).toBe('15/07/2026')
+    expect(formatarCompetencia('2026-07')).toBe('julho de 2026')
+    expect(formatarCompetencia('2027-01')).toBe('janeiro de 2027')
+    expect(() => formatarData('2026-02-31')).toThrow()
+    expect(() => formatarCompetencia('2026-13')).toThrow()
   })
 
   it('rejeita entradas inválidas', () => {

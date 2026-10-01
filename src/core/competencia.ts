@@ -38,6 +38,20 @@ export function somarMeses(competencia: string, meses: number): Competencia {
   return `${String(ano).padStart(4, '0')}-${String(mes).padStart(2, '0')}` as Competencia
 }
 
+const FORMATO_MES = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+
+export function formatarData(dataIso: string): string {
+  competenciaDe(dataIso)
+  const [ano, mes, dia] = dataIso.split('-')
+  return `${dia}/${mes}/${ano}`
+}
+
+export function formatarCompetencia(competencia: string): string {
+  exigirCompetencia(competencia)
+  const [ano, mes] = competencia.split('-').map(Number) as [number, number]
+  return FORMATO_MES.format(new Date(Date.UTC(ano, mes - 1, 1)))
+}
+
 export function mesesEntre(inicio: string, fim: string): number {
   exigirCompetencia(inicio)
   exigirCompetencia(fim)

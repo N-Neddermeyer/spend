@@ -3,8 +3,12 @@ import { pathToFileURL } from 'node:url'
 import { app, BrowserWindow, dialog, ipcMain } from 'electron'
 import { abrirBanco, fazerBackup } from './db/connection'
 import { haMigracoesPendentes, migrar, versaoDoBanco } from './db/migrate'
+import { criarRepositorioConfig } from './db/repositories/config'
+import { criarRepositorioImpostos } from './db/repositories/impostos'
+import { criarRepositorioRenda } from './db/repositories/renda'
 import { handlersApp } from './ipc/app'
 import { registrarHandlers } from './ipc/index'
+import { criarHandlersRenda } from './ipc/renda'
 
 const DEV_SERVER = process.env['ELECTRON_RENDERER_URL']
 const ARQUIVO_RENDERER = join(__dirname, '../renderer/index.html')
@@ -49,7 +53,13 @@ app
     if (versao > 0 && haMigracoesPendentes(banco)) fazerBackup(banco, `${caminhoBanco}.v${versao}-${Date.now()}.bak`)
     migrar(banco)
 
-    registrarHandlers(ipcMain, { ...handlersApp }, (url) => url.startsWith(ORIGEM_RENDERER))
+    const repositorios = {
+      renda: criarRepositorioRenda(banco),
+      impostos: criarRepositorioImpostos(banco),
+      config: criarRepositorioConfig(banco),
+    }
+    const handlers = { ...handlersApp, ...criarHandlersRenda(repositorios) }
+    registrarHandlers(ipcMain, handlers, (url) => url.startsWith(ORIGEM_RENDERER))
     criarJanela()
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) criarJanela()

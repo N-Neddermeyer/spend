@@ -2,9 +2,10 @@ import { describe, expect, it, vi } from 'vitest'
 import { canais } from '../../shared/ipc'
 import { criarDespachante, ErroParaUsuario, registrarHandlers, type Handlers } from './index'
 
-const handlers: Handlers = {
-  'app:ping': ({ mensagem }) => ({ resposta: `pong: ${mensagem}`, recebidoEm: '2026-09-29' }),
-}
+// O despachante é genérico; os testes exercitam só o canal app:ping.
+const comPing = (ping: Handlers['app:ping']): Handlers => ({ 'app:ping': ping }) as Partial<Handlers> as Handlers
+
+const handlers = comPing(({ mensagem }) => ({ resposta: `pong: ${mensagem}`, recebidoEm: '2026-09-29' }))
 
 const ERRO_INESPERADO = { ok: false, erro: 'Erro inesperado. Veja o log do aplicativo.' }
 
@@ -41,22 +42,22 @@ describe('despachante IPC', () => {
   })
 
   it('repassa a mensagem de ErroParaUsuario', async () => {
-    const despachar = criarDespachante({
-      'app:ping': () => {
+    const despachar = criarDespachante(
+      comPing(() => {
         throw new ErroParaUsuario('Cadastre a renda primeiro')
-      },
-    })
+      }),
+    )
     expect(await despachar('app:ping', { mensagem: 'oi' })).toEqual({ ok: false, erro: 'Cadastre a renda primeiro' })
   })
 
   it('esconde detalhes de erro inesperado e de saída fora do contrato', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    const erroInterno = criarDespachante({
-      'app:ping': () => {
+    const erroInterno = criarDespachante(
+      comPing(() => {
         throw new Error('SQLITE_CANTOPEN C:\\Users\\x\\spend.db')
-      },
-    })
-    const saidaInvalida = criarDespachante({ 'app:ping': () => ({ resposta: 1 }) as never })
+      }),
+    )
+    const saidaInvalida = criarDespachante(comPing(() => ({ resposta: 1 }) as never))
 
     expect(await erroInterno('app:ping', { mensagem: 'oi' })).toEqual(ERRO_INESPERADO)
     expect(await saidaInvalida('app:ping', { mensagem: 'oi' })).toEqual(ERRO_INESPERADO)

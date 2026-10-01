@@ -15,7 +15,7 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` concluída · `[-]` cancela
 
 | # | Tema | Decisão | Status |
 |---|---|---|---|
-| D1 | Regime do mês | Caixa: gasto conta no mês do vencimento, renda no mês em que entra | pendente |
+| D1 | Regime do mês | Caixa: gasto conta no mês do vencimento, renda no mês em que entra (salário do mês M entra em M+1; deslocamento aplicado no core do dashboard, T-13) | aprovada |
 | D4 | Provider de busca | SearXNG local · Tavily · Brave · busca do Ollama | pendente |
 | D5 | Modelo padrão | `qwen3:4b`; reavaliar na T-20 contra `qwen3:8b` | aprovada |
 | D6 | Carga das tabelas de imposto | Valores vigentes, informados pelo usuário, entram como migração de dados (um ano = uma migração) | aprovada |
@@ -23,7 +23,7 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` concluída · `[-]` cancela
 | D8 | Node e Electron (T-01) | Node 20 global (sem fnm) por escolha do usuário; por isso Electron fixado na 39, última compatível, já fora da janela de suporte | aprovada |
 | D9 | Config do ESLint (T-01) | `eslint.config.mjs`, porque o package não é `"type": "module"` (main/preload saem em CJS, exigido pelo preload com sandbox) | aprovada |
 | D10 | Competência (T-04) | Utilitários `YYYY-MM` em `core/competencia.ts`, separados de `vigencia.ts`, porque parcelados e projeção também usam | aprovada |
-| D11 | Reajuste no meio do mês (T-04) | Valor com `vigenteDesde` no dia 15 vale para a competência inteira. Revisar junto com D1 antes da T-08 | proposta |
+| D11 | Reajuste no meio do mês (T-04) | Valor com `vigenteDesde` no dia 15 vale para a competência inteira. Confirmado pelo usuário | aprovada |
 | D12 | Formato do IPC (T-02) | Preload expõe só `invocar(canal, entrada)`, com import apenas de tipo (sandbox não carrega zod); o main valida canal, entrada e saída e sempre responde `Resultado` (`{ok, dados}` ou `{ok:false, erro}`) em vez de lançar erro | aprovada |
 | D13 | zod (T-02) | `zod` 4.6.5 fixado; previsto na stack do SPEC §2 | aprovada |
 | D14 | Erros no main (T-02) | Só `ErroParaUsuario` chega ao renderer com a mensagem original; demais erros viram mensagem genérica e são registrados com `console.error` (único console liberado, só no main). IPC recusa origem diferente do renderer | aprovada |
@@ -32,6 +32,9 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` concluída · `[-]` cancela
 | D17 | Coluna de impostos (T-06) | `tabelas_impostos.parametros` (JSON) em vez de `faixas`: o IRRF guarda também dedução por dependente, desconto simplificado e redutor. Alíquotas em pontos-base (750 = 7,5%), coeficiente em milionésimos | aprovada |
 | D18 | Vigência do IRRF (T-06) | Faixas de 2025-05 e redutor de 2026-01 viram duas linhas de IRRF (2025-05-01 sem redutor, 2026-01-01 com redutor) | aprovada |
 | D19 | Redutor do IRRF (T-07) | Calculado sobre o rendimento tributável bruto; `irrf = max(0, imposto_tabela − max(0, redução))`; vale também para o 13º (informado pelo usuário) | aprovada |
+| D20 | Arredondamento (T-07) | Meio para cima, uma vez só por valor calculado (`dividirArredondando` em `core/money.ts`). INSS: soma exata de todas as faixas e arredonda no total. IRRF: arredonda base × alíquota antes de subtrair a parcela a deduzir; redução limitada ao imposto de tabela | aprovada |
+| D21 | Dependentes do IRRF (T-08) | Valor único em `config` (`dependentes_irrf`), sem histórico; lido via `shared/defaults.ts` | aprovada |
+| D22 | Detalhe da renda (T-08) | Tela de Renda mostra o cálculo de uma competência (salário e tabelas vigentes nela), sem deslocamento de caixa; renderer acessa o main só por `renderer/app/api.ts` (`chamar`) | aprovada |
 
 ---
 
@@ -101,18 +104,18 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` concluída · `[-]` cancela
   - O repository devolve a tabela vigente numa competência (teste).
 
 ### T-07 · Cálculo de INSS e IRRF
-- [ ] Concluída
+- [x] Concluída
 - **Objetivo:** calcular o INSS progressivo com teto e o IRRF (base = bruto − INSS − dependentes; o mais vantajoso entre deduções legais e desconto simplificado; redutor).
-- **Arquivos:** `src/core/impostos/inss.ts`, `inss.test.ts`, `irrf.ts`, `irrf.test.ts`
+- **Arquivos:** `src/core/impostos/inss.ts`, `inss.test.ts`, `irrf.ts`, `irrf.test.ts`, `tabelas-2026.fixture.ts`, `src/core/money.ts`
 - **Depende de:** T-06
 - **Aceite:**
   - Casos em cada faixa, no limite exato e acima do teto conferidos com calculadora oficial.
-  - Casos isento, na faixa do redutor e acima dela conferidos com calculadora oficial.
+  - Casos isento, na faixa do redutor e acima dela conferidos com calculadora oficial (conferido pelo usuário em 2026-10-01: R$ 3.000, 5.000, 6.000 e 10.000).
 
 ### T-08 · Renda
-- [ ] Concluída
+- [x] Concluída
 - **Objetivo:** cadastrar o salário bruto com vigência e mostrar bruto → INSS → IRRF → líquido.
-- **Arquivos:** `src/shared/schemas/renda.ts`, `migrations/004_renda.sql`, `src/main/db/repositories/renda.ts`, `src/main/ipc/renda.ts`, `src/renderer/features/renda/RendaPage.tsx`
+- **Arquivos:** `src/shared/schemas/renda.ts`, `migrations/004_renda.sql`, `src/core/renda/renda.ts`, `src/main/db/repositories/renda.ts` + `config.ts`, `src/main/ipc/renda.ts`, `src/renderer/features/renda/RendaPage.tsx` + `useRenda.ts`, `src/renderer/ui/Button.tsx` + `Input.tsx`
 - **Depende de:** T-05, T-07
 - **Aceite:**
   - Um reajuste cria um registro novo sem apagar o histórico.

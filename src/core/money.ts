@@ -32,6 +32,16 @@ export function somar(...valores: Centavos[]): Centavos {
   return valores.reduce((total, valor) => total + valor, 0)
 }
 
+// Arredondamento comercial (meio para cima), o usado em folha de pagamento.
+// Opera só com inteiros: quem chama monta numerador e denominador em escala fixa.
+export function dividirArredondando(numerador: number, denominador: number): Centavos {
+  if (!Number.isSafeInteger(numerador) || numerador < 0) throw new Error(`Numerador inválido: ${numerador}`)
+  if (!Number.isSafeInteger(denominador) || denominador < 1) throw new Error(`Denominador inválido: ${denominador}`)
+  const quociente = Math.floor(numerador / denominador)
+  const resto = numerador - quociente * denominador
+  return resto * 2 >= denominador ? quociente + 1 : quociente
+}
+
 // O resto vai inteiro para a primeira parte, como lojas e cartões fazem na 1ª parcela.
 export function dividir(total: Centavos, partes: number): Centavos[] {
   exigirCentavos(total)

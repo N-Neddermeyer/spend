@@ -1,10 +1,20 @@
 import { z } from 'zod'
+import { competenciaSchema, idSchema, vazioSchema } from './schemas/comum'
+import { dependentesSchema, detalheRendaSchema, novaRendaSchema, rendaSchema } from './schemas/renda'
 
 export const canais = {
   'app:ping': {
     entrada: z.object({ mensagem: z.string().min(1).max(100) }),
     saida: z.object({ resposta: z.string(), recebidoEm: z.string() }),
   },
+  'renda:obter': {
+    entrada: vazioSchema,
+    saida: z.object({ historico: z.array(rendaSchema), dependentes: dependentesSchema }),
+  },
+  'renda:salvar': { entrada: novaRendaSchema, saida: rendaSchema },
+  'renda:excluir': { entrada: z.object({ id: idSchema }), saida: vazioSchema },
+  'renda:definirDependentes': { entrada: z.object({ dependentes: dependentesSchema }), saida: vazioSchema },
+  'renda:detalhe': { entrada: z.object({ competencia: competenciaSchema }), saida: detalheRendaSchema },
 } as const
 
 export type Canais = typeof canais
