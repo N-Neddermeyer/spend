@@ -35,11 +35,13 @@ export const faixaIrrfSchema = z.object({
   deducao: centavos,
 })
 
-// Redução do IRRF por faixa de rendimento: isenção total até um limite e redução
-// linear decrescente (constante − coeficiente × rendimento) até o limite final.
+// Redução do IRRF (Lei 15.270/2025) calculada sobre o rendimento tributável bruto:
+// até isencaoTotalAte reduz até reducaoMaximaIsencao (zera o imposto); até reducaoParcialAte
+// reduz (constante − coeficiente × rendimento); acima disso não há redução.
 export const redutorIrrfSchema = z
   .object({
     isencaoTotalAte: centavos,
+    reducaoMaximaIsencao: centavos,
     reducaoParcialAte: centavos,
     constante: centavos,
     coeficienteMilionesimos: coeficiente,

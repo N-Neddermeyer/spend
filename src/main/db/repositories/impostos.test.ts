@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { TabelaInss, TabelaIrrf } from '../../../shared/schemas/impostos'
 import { abrirBanco, type Banco } from '../connection'
-import { migrar } from '../migrate'
+import { MIGRACOES, migrar } from '../migrate'
 import { criarRepositorioImpostos, type RepositorioImpostos } from './impostos'
 
 // Valores fictícios, só para exercitar o repositório; não são tabelas oficiais.
@@ -27,7 +27,13 @@ const irrf: TabelaIrrf = {
     ],
     deducaoPorDependente: 18959,
     descontoSimplificado: 50000,
-    redutor: { isencaoTotalAte: 400000, reducaoParcialAte: 600000, constante: 90000, coeficienteMilionesimos: 150000 },
+    redutor: {
+      isencaoTotalAte: 400000,
+      reducaoMaximaIsencao: 30000,
+      reducaoParcialAte: 600000,
+      constante: 90000,
+      coeficienteMilionesimos: 150000,
+    },
   },
 }
 
@@ -35,7 +41,7 @@ let banco: Banco
 let repositorio: RepositorioImpostos
 beforeEach(() => {
   banco = abrirBanco(':memory:')
-  migrar(banco)
+  migrar(banco, MIGRACOES.filter((migracao) => migracao.versao <= 2))
   repositorio = criarRepositorioImpostos(banco)
 })
 afterEach(() => banco.close())
@@ -85,6 +91,24 @@ describe('repositório de impostos', () => {
     expect(() => repositorio.salvar(irrfComUltimaLimitada)).toThrow(/não tem limite/)
     expect(() => repositorio.salvar(aliquotaFloat)).toThrow()
     expect(repositorio.listar('INSS')).toEqual([])
+  })
+
+  it('carga oficial (003) é válida e respeita as vigências', () => {
+    migrar(banco)
+
+    const inss = repositorio.vigente('INSS', '2026-10')
+    expect(inss?.parametros.faixas.at(-1)).toEqual({ ate: 847555, aliquotaPontosBase: 1400 })
+    expect(repositorio.vigente('INSS', '2025-12')).toBeUndefined()
+
+    expect(repositorio.vigente('IRRF', '2025-12')?.parametros.redutor).toBeNull()
+    expect(repositorio.vigente('IRRF', '2026-01')?.parametros.redutor).toEqual({
+      isencaoTotalAte: 500000,
+      reducaoMaximaIsencao: 31289,
+      reducaoParcialAte: 735000,
+      constante: 97862,
+      coeficienteMilionesimos: 133145,
+    })
+    expect(repositorio.vigente('IRRF', '2026-10')?.parametros.descontoSimplificado).toBe(60720)
   })
 
   it('recusa no banco JSON inválido e data fora do formato', () => {

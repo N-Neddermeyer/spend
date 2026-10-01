@@ -18,7 +18,7 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` concluída · `[-]` cancela
 | D1 | Regime do mês | Caixa: gasto conta no mês do vencimento, renda no mês em que entra | pendente |
 | D4 | Provider de busca | SearXNG local · Tavily · Brave · busca do Ollama | pendente |
 | D5 | Modelo padrão | `qwen3:4b`; reavaliar na T-20 contra `qwen3:8b` | aprovada |
-| D6 | Carga das tabelas de imposto | Valores vigentes, informados pelo usuário, entram como migração de dados (um ano = uma migração) | proposta |
+| D6 | Carga das tabelas de imposto | Valores vigentes, informados pelo usuário, entram como migração de dados (um ano = uma migração) | aprovada |
 | D7 | Compra à vista da wishlist | Vira parcelado de 1× na competência da compra | proposta |
 | D8 | Node e Electron (T-01) | Node 20 global (sem fnm) por escolha do usuário; por isso Electron fixado na 39, última compatível, já fora da janela de suporte | aprovada |
 | D9 | Config do ESLint (T-01) | `eslint.config.mjs`, porque o package não é `"type": "module"` (main/preload saem em CJS, exigido pelo preload com sandbox) | aprovada |
@@ -29,6 +29,9 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` concluída · `[-]` cancela
 | D14 | Erros no main (T-02) | Só `ErroParaUsuario` chega ao renderer com a mensagem original; demais erros viram mensagem genérica e são registrados com `console.error` (único console liberado, só no main). IPC recusa origem diferente do renderer | aprovada |
 | D15 | ABI do better-sqlite3 (T-03) | `.npmrc` com `runtime=electron` + `target=<versão do Electron>` faz o npm baixar o binário pré-compilado do Electron (não há VS Build Tools na máquina). `npm test` roda o Vitest pelo Node do Electron (`scripts/test.mjs`). **Ao atualizar o Electron, atualizar o `target` do `.npmrc`.** `@electron/rebuild` dispensado | aprovada |
 | D16 | Migrações (T-03) | SQL embutido no build via `import.meta.glob`; todas as pendentes numa transação só; tabelas `STRICT`; app recusa banco de versão mais nova; backup automático `spend.db.vN-<timestamp>.bak` (VACUUM INTO) antes de migrar banco existente | aprovada |
+| D17 | Coluna de impostos (T-06) | `tabelas_impostos.parametros` (JSON) em vez de `faixas`: o IRRF guarda também dedução por dependente, desconto simplificado e redutor. Alíquotas em pontos-base (750 = 7,5%), coeficiente em milionésimos | aprovada |
+| D18 | Vigência do IRRF (T-06) | Faixas de 2025-05 e redutor de 2026-01 viram duas linhas de IRRF (2025-05-01 sem redutor, 2026-01-01 com redutor) | aprovada |
+| D19 | Redutor do IRRF (T-07) | Calculado sobre o rendimento tributável bruto; `irrf = max(0, imposto_tabela − max(0, redução))`; vale também para o 13º (informado pelo usuário) | aprovada |
 
 ---
 
@@ -89,7 +92,7 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` concluída · `[-]` cancela
 ## Fase 1 — Núcleo
 
 ### T-06 · Impostos: dados
-- [ ] Concluída
+- [x] Concluída
 - **Objetivo:** criar `tabelas_impostos` com vigência e um schema que suporte faixas, dedução por faixa, desconto simplificado e redutor do IRRF.
 - **Arquivos:** `src/shared/schemas/impostos.ts`, `migrations/002_tabelas_impostos.sql`, `migrations/003_impostos_2026.sql`, `src/main/db/repositories/impostos.ts`
 - **Depende de:** T-03, T-04
