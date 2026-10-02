@@ -1,4 +1,5 @@
 import { Card } from '../../ui/Card'
+import { Aviso } from '../../ui/Mensagem'
 import { Pagina } from '../../ui/Pagina'
 import estilos from './DashboardPage.module.css'
 
@@ -14,7 +15,11 @@ export default function DashboardPage() {
           </Card>
         ))}
       </div>
-      <p className={estilos.dica}>Cadastre sua renda para ver o resumo do mês.</p>
+      <div className={estilos.dica}>
+        <Card>
+          <Aviso>Cadastre sua renda para ver o resumo do mês.</Aviso>
+        </Card>
+      </div>
     </Pagina>
   )
 }

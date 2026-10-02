@@ -1,10 +1,10 @@
 import { z } from 'zod'
-import { competenciaSchema, idSchema, VALOR_MENSAL_MAXIMO } from './comum'
+import { competenciaSchema, idSchema, VALOR_MAXIMO } from './comum'
 import { detalheIrrfSchema, tipoImpostoSchema } from './impostos'
 
 export const novaRendaSchema = z.object({
   vigenteDesde: z.iso.date(),
-  salarioBruto: z.number().int().positive().max(VALOR_MENSAL_MAXIMO),
+  salarioBruto: z.number().int().positive().max(VALOR_MAXIMO),
 })
 
 export const rendaSchema = novaRendaSchema.extend({ id: idSchema })

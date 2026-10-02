@@ -1,8 +1,11 @@
+/* Bloco chapado deslocado atrás do card (box-shadow sem desfoque = retângulo sólido,
+   não sombra): profundidade por sobreposição de formas, como o fundo. */
 .card {
   background: var(--cor-superficie);
   border: var(--borda-fina) solid var(--cor-borda);
   border-radius: var(--raio);
   padding: var(--esp-6);
+  box-shadow: var(--deslocamento) var(--deslocamento) 0 var(--cor-fundo-profundo);
 }
 
 .titulo {

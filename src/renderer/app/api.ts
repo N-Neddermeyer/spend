@@ -6,3 +6,7 @@ export async function chamar<C extends NomeCanal>(canal: C, entrada: Entrada<C>)
   if (!resultado.ok) throw new Error(resultado.erro)
   return resultado.dados
 }
+
+export function mensagemDeErro(falha: unknown): string {
+  return falha instanceof Error ? falha.message : String(falha)
+}

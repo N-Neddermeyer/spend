@@ -27,6 +27,14 @@ export function formatarReais(valor: Centavos): string {
   return FORMATO_BRL.format(valor / 100)
 }
 
+const FORMATO_EDITAVEL = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+// Sem "R$": é o texto que volta para um campo de valor e que parseReais aceita.
+export function formatarParaEdicao(valor: Centavos): string {
+  exigirCentavos(valor)
+  return FORMATO_EDITAVEL.format(valor / 100)
+}
+
 export function somar(...valores: Centavos[]): Centavos {
   valores.forEach(exigirCentavos)
   return valores.reduce((total, valor) => total + valor, 0)

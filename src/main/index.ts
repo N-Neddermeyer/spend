@@ -3,10 +3,13 @@ import { pathToFileURL } from 'node:url'
 import { app, BrowserWindow, dialog, ipcMain } from 'electron'
 import { abrirBanco, fazerBackup } from './db/connection'
 import { haMigracoesPendentes, migrar, versaoDoBanco } from './db/migrate'
+import { criarRepositorioCategorias } from './db/repositories/categorias'
 import { criarRepositorioConfig } from './db/repositories/config'
+import { criarRepositorioGastosFixos } from './db/repositories/gastos-fixos'
 import { criarRepositorioImpostos } from './db/repositories/impostos'
 import { criarRepositorioRenda } from './db/repositories/renda'
 import { handlersApp } from './ipc/app'
+import { criarHandlersGastosFixos } from './ipc/gastos-fixos'
 import { registrarHandlers } from './ipc/index'
 import { criarHandlersRenda } from './ipc/renda'
 
@@ -57,8 +60,14 @@ app
       renda: criarRepositorioRenda(banco),
       impostos: criarRepositorioImpostos(banco),
       config: criarRepositorioConfig(banco),
+      gastosFixos: criarRepositorioGastosFixos(banco),
+      categorias: criarRepositorioCategorias(banco),
     }
-    const handlers = { ...handlersApp, ...criarHandlersRenda(repositorios) }
+    const handlers = {
+      ...handlersApp,
+      ...criarHandlersRenda(repositorios),
+      ...criarHandlersGastosFixos(repositorios),
+    }
     registrarHandlers(ipcMain, handlers, (url) => url.startsWith(ORIGEM_RENDERER))
     criarJanela()
     app.on('activate', () => {

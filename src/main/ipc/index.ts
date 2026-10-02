@@ -1,14 +1,11 @@
 import type { IpcMain, IpcMainInvokeEvent } from 'electron'
 import { z } from 'zod'
 import { canais, type EntradaValidada, type NomeCanal, type Resultado, type Saida } from '../../shared/ipc'
+import { ErroParaUsuario } from '../erros'
 
 export type Handlers = {
   [C in NomeCanal]: (entrada: EntradaValidada<C>) => Saida<C> | Promise<Saida<C>>
 }
-
-// Erro com mensagem pensada para o usuário; qualquer outro erro vira mensagem genérica
-// para não vazar caminhos ou detalhes internos (SQLite, Ollama) para o renderer.
-export class ErroParaUsuario extends Error {}
 
 const ERRO_INESPERADO = 'Erro inesperado. Veja o log do aplicativo.'
 

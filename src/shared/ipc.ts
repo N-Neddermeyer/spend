@@ -1,5 +1,11 @@
 import { z } from 'zod'
 import { competenciaSchema, idSchema, vazioSchema } from './schemas/comum'
+import {
+  categoriaSchema,
+  gastoFixoSchema,
+  novaCategoriaSchema,
+  novoGastoFixoSchema,
+} from './schemas/gastos-fixos'
 import { dependentesSchema, detalheRendaSchema, novaRendaSchema, rendaSchema } from './schemas/renda'
 
 export const canais = {
@@ -15,6 +21,20 @@ export const canais = {
   'renda:excluir': { entrada: z.object({ id: idSchema }), saida: vazioSchema },
   'renda:definirDependentes': { entrada: z.object({ dependentes: dependentesSchema }), saida: vazioSchema },
   'renda:detalhe': { entrada: z.object({ competencia: competenciaSchema }), saida: detalheRendaSchema },
+  'gastosFixos:listar': {
+    entrada: vazioSchema,
+    saida: z.object({
+      gastos: z.array(gastoFixoSchema),
+      categorias: z.array(categoriaSchema),
+      totalMensal: z.number().int(),
+    }),
+  },
+  'gastosFixos:salvar': {
+    entrada: novoGastoFixoSchema.extend({ id: idSchema.optional() }),
+    saida: gastoFixoSchema,
+  },
+  'gastosFixos:excluir': { entrada: z.object({ id: idSchema }), saida: vazioSchema },
+  'categorias:criar': { entrada: novaCategoriaSchema, saida: categoriaSchema },
 } as const
 
 export type Canais = typeof canais

@@ -1,4 +1,6 @@
 .shell {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: var(--largura-menu) 1fr;
   height: 100%;
@@ -10,6 +12,7 @@
   align-items: center;
   gap: var(--esp-2);
   padding: var(--esp-4) 0;
+  background: color-mix(in srgb, var(--cor-fundo) 88%, transparent);
   border-right: var(--borda-fina) solid var(--cor-borda);
 }
 
@@ -40,9 +43,11 @@
   color: var(--cor-texto);
 }
 
+/* Bloco chapado deslocado (box-shadow sem desfoque), o mesmo recurso dos cards. */
 .item[aria-current='page'] {
   background: var(--cor-destaque);
   color: var(--cor-texto);
+  box-shadow: var(--deslocamento-pequeno) var(--deslocamento-pequeno) 0 var(--cor-fundo-profundo);
 }
 
 .conteudo {

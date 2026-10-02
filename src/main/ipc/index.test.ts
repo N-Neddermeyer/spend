@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { canais } from '../../shared/ipc'
-import { criarDespachante, ErroParaUsuario, registrarHandlers, type Handlers } from './index'
+import { ErroParaUsuario } from '../erros'
+import { criarDespachante, registrarHandlers, type Handlers } from './index'
 
 // O despachante é genérico; os testes exercitam só o canal app:ping.
 const comPing = (ping: Handlers['app:ping']): Handlers => ({ 'app:ping': ping }) as Partial<Handlers> as Handlers

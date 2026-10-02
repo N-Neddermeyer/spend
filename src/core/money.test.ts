@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dividir, dividirArredondando, formatarReais, parseReais, somar } from './money'
+import { dividir, dividirArredondando, formatarParaEdicao, formatarReais, parseReais, somar } from './money'
 
 const NBSP = String.fromCharCode(0xa0)
 
@@ -30,6 +30,18 @@ describe('formatarReais', () => {
 
   it('rejeita valor que não é centavo inteiro', () => {
     expect(() => formatarReais(10.5)).toThrow()
+  })
+})
+
+describe('formatarParaEdicao', () => {
+  it('formata sem símbolo e volta ao mesmo valor pelo parse', () => {
+    expect(formatarParaEdicao(150000)).toBe('1.500,00')
+    expect(formatarParaEdicao(5)).toBe('0,05')
+    for (const valor of [0, 1, 99, 123456, 100000000]) expect(parseReais(formatarParaEdicao(valor))).toBe(valor)
+  })
+
+  it('rejeita valor que não é centavo inteiro', () => {
+    expect(() => formatarParaEdicao(1.5)).toThrow()
   })
 })
 

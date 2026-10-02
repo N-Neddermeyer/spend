@@ -17,6 +17,12 @@
   --cor-texto: #e8f0f0;
   --cor-texto-suave: #a3bcbd;
 
+  /* Decoração (fundo, cubos, retângulos): tons derivados, nunca usados como cor de texto.
+     --cor-arvore é o traço do arvore-simbolo.svg original (#4a7d83); o quadro dele (#1f3639)
+     foi aproximado para --cor-superficie (#1e3538), mantendo os contrastes medidos acima. */
+  --cor-fundo-profundo: #112022;
+  --cor-arvore: #4a7d83;
+
   --esp-1: 4px;
   --esp-2: 8px;
   --esp-3: 12px;
@@ -25,7 +31,11 @@
   --esp-8: 32px;
   --esp-12: 48px;
 
-  --raio: 8px;
+  --raio: 4px;
+  --deslocamento: var(--esp-2);
+  --deslocamento-pequeno: var(--esp-1);
+  --tamanho-arvore: 110vh;
+  --cubo-pequeno: 20px;
   --borda-fina: 1px;
   --largura-menu: 64px;
   --icone: 20px;

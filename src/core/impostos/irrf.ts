@@ -1,5 +1,5 @@
 import { dividirArredondando, ehCentavos, type Centavos } from '../money'
-import { VALOR_MENSAL_MAXIMO } from '../../shared/schemas/comum'
+import { VALOR_MAXIMO } from '../../shared/schemas/comum'
 import {
   ESCALA_COEFICIENTE,
   ESCALA_PONTOS_BASE,
@@ -15,7 +15,7 @@ export interface EntradaIrrf {
 
 function validar({ bruto, inss, dependentes }: EntradaIrrf): void {
   if (!ehCentavos(bruto) || bruto < 0) throw new Error(`Salário bruto inválido: ${bruto}`)
-  if (bruto > VALOR_MENSAL_MAXIMO) throw new Error('Salário bruto acima do máximo suportado (R$ 10 milhões)')
+  if (bruto > VALOR_MAXIMO) throw new Error('Salário bruto acima do máximo suportado (R$ 10 milhões)')
   if (!ehCentavos(inss) || inss < 0) throw new Error(`INSS inválido: ${inss}`)
   if (!Number.isInteger(dependentes) || dependentes < 0) throw new Error(`Dependentes inválido: ${dependentes}`)
 }

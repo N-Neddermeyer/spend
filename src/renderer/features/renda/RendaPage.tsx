@@ -2,22 +2,21 @@ import { useState, type FormEvent } from 'react'
 import { ehCompetencia, formatarCompetencia, formatarData } from '../../../core/competencia'
 import { parseReais } from '../../../core/money'
 import type { DetalheRenda } from '../../../shared/schemas/renda'
+import { mensagemDeErro } from '../../app/api'
+import { BotaoExcluir } from '../../ui/BotaoExcluir'
 import { Button } from '../../ui/Button'
 import { Card } from '../../ui/Card'
+import { Aviso, MensagemErro } from '../../ui/Mensagem'
 import { Input } from '../../ui/Input'
 import { Money } from '../../ui/Money'
 import { Pagina } from '../../ui/Pagina'
 import estilos from './RendaPage.module.css'
 import { useRenda } from './useRenda'
 
-function mensagemDe(falha: unknown): string {
-  return falha instanceof Error ? falha.message : String(falha)
-}
-
 function Detalhe({ detalhe }: { detalhe: DetalheRenda }) {
-  if (detalhe.status === 'sem-renda') return <p className={estilos.aviso}>Nenhum salário vigente neste mês.</p>
+  if (detalhe.status === 'sem-renda') return <Aviso>Nenhum salário vigente neste mês.</Aviso>
   if (detalhe.status === 'sem-tabela')
-    return <p className={estilos.aviso}>Não há tabela de {detalhe.tipo} vigente neste mês.</p>
+    return <Aviso>Não há tabela de {detalhe.tipo} vigente neste mês.</Aviso>
 
   const { irrf } = detalhe
   return (
@@ -61,7 +60,6 @@ export default function RendaPage() {
   const [dependentes, setDependentes] = useState<string>()
   const [erroDependentes, setErroDependentes] = useState<string>()
   const [erroHistorico, setErroHistorico] = useState<string>()
-  const [confirmandoExclusao, setConfirmandoExclusao] = useState<number>()
 
   async function salvar(evento: FormEvent) {
     evento.preventDefault()
@@ -79,7 +77,7 @@ export default function RendaPage() {
       setValor('')
       setVigenteDesde('')
     } catch (falha) {
-      setErroForm(mensagemDe(falha))
+      setErroForm(mensagemDeErro(falha))
     }
   }
 
@@ -95,29 +93,22 @@ export default function RendaPage() {
       setDependentes(undefined)
       setErroDependentes(undefined)
     } catch (falha) {
-      setErroDependentes(mensagemDe(falha))
+      setErroDependentes(mensagemDeErro(falha))
     }
   }
 
-  // Confirmação dentro da página: o window.confirm nativo do Electron no Windows
-  // deixa os campos sem receber teclado depois de fechado.
   async function excluir(id: number) {
-    setConfirmandoExclusao(undefined)
     try {
       await renda.excluir(id)
       setErroHistorico(undefined)
     } catch (falha) {
-      setErroHistorico(mensagemDe(falha))
+      setErroHistorico(mensagemDeErro(falha))
     }
   }
 
   return (
     <Pagina titulo="Renda">
-      {renda.erro && (
-        <p role="alert" className={estilos.erro}>
-          {renda.erro}
-        </p>
-      )}
+      <MensagemErro texto={renda.erro} />
       <div className={estilos.grade}>
         <Card titulo={`Detalhe de ${formatarCompetencia(renda.competencia)}`}>
           <div className={estilos.seletorMes}>
@@ -150,11 +141,7 @@ export default function RendaPage() {
                 onChange={(evento) => setVigenteDesde(evento.target.value)}
                 required
               />
-              {erroForm && (
-                <p role="alert" className={estilos.erro}>
-                  {erroForm}
-                </p>
-              )}
+              <MensagemErro texto={erroForm} />
               <Button type="submit">Salvar</Button>
             </form>
           </Card>
@@ -178,31 +165,16 @@ export default function RendaPage() {
         </div>
 
         <Card titulo="Histórico">
-          {erroHistorico && (
-            <p role="alert" className={estilos.erro}>
-              {erroHistorico}
-            </p>
-          )}
+          <MensagemErro texto={erroHistorico} />
           {renda.historico.length === 0 ? (
-            <p className={estilos.aviso}>Nenhum salário cadastrado.</p>
+            <Aviso>Nenhum salário cadastrado.</Aviso>
           ) : (
             <ul className={estilos.historico}>
               {renda.historico.map((registro) => (
                 <li key={registro.id}>
                   <span>desde {formatarData(registro.vigenteDesde)}</span>
                   <Money centavos={registro.salarioBruto} />
-                  {confirmandoExclusao === registro.id ? (
-                    <span className={estilos.confirmacao}>
-                      <Button onClick={() => void excluir(registro.id)}>Confirmar exclusão</Button>
-                      <Button variante="discreto" onClick={() => setConfirmandoExclusao(undefined)}>
-                        Cancelar
-                      </Button>
-                    </span>
-                  ) : (
-                    <Button variante="discreto" onClick={() => setConfirmandoExclusao(registro.id)}>
-                      Excluir
-                    </Button>
-                  )}
+                  <BotaoExcluir onConfirmar={() => void excluir(registro.id)} />
                 </li>
               ))}
             </ul>

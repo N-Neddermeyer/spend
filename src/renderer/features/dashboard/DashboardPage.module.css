@@ -1,7 +1,7 @@
 .cards {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: var(--esp-4);
+  gap: var(--esp-6);
 }
 
 .vazio {
@@ -11,6 +11,5 @@
 }
 
 .dica {
-  margin-top: var(--esp-6);
-  color: var(--cor-texto-suave);
+  margin-top: var(--esp-8);
 }

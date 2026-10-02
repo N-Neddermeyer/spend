@@ -63,17 +63,3 @@
   font-variant-numeric: tabular-nums;
 }
 
-.confirmacao {
-  display: flex;
-  gap: var(--esp-2);
-}
-
-.aviso {
-  color: var(--cor-texto-suave);
-}
-
-.erro {
-  font-size: var(--fonte-sm);
-  color: var(--cor-texto);
-  margin-bottom: var(--esp-2);
-}

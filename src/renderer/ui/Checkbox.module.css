@@ -1,0 +1,13 @@
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  color: var(--cor-texto-suave);
+  cursor: pointer;
+}
+
+.checkbox input {
+  accent-color: var(--cor-destaque);
+  width: var(--esp-4);
+  height: var(--esp-4);
+}

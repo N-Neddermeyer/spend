@@ -1,0 +1,4 @@
+.confirmacao {
+  display: flex;
+  gap: var(--esp-2);
+}

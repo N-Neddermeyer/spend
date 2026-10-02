@@ -35,6 +35,12 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` concluída · `[-]` cancela
 | D20 | Arredondamento (T-07) | Meio para cima, uma vez só por valor calculado (`dividirArredondando` em `core/money.ts`). INSS: soma exata de todas as faixas e arredonda no total. IRRF: arredonda base × alíquota antes de subtrair a parcela a deduzir; redução limitada ao imposto de tabela | aprovada |
 | D21 | Dependentes do IRRF (T-08) | Valor único em `config` (`dependentes_irrf`), sem histórico; lido via `shared/defaults.ts` | aprovada |
 | D22 | Detalhe da renda (T-08) | Tela de Renda mostra o cálculo de uma competência (salário e tabelas vigentes nela), sem deslocamento de caixa; renderer acessa o main só por `renderer/app/api.ts` (`chamar`) | aprovada |
+| D23 | Gasto fixo (T-09) | Um valor só por gasto, sem histórico de vigência: reajuste = editar o valor. Categoria com nome único sem diferenciar maiúsculas, inclusive acentuadas (coluna `nome_chave` normalizada em pt-BR por `core/texto.ts`, pois `COLLATE NOCASE` só cobre ASCII), listada em ordem pt-BR, e `cor` opcional `#rrggbb` (normalizada para minúsculas); exclusão de categoria em uso é bloqueada com mensagem | aprovada |
+| D24 | Erros de domínio (T-09) | `ErroParaUsuario` movido para `main/erros.ts` (repositories lançam sem depender do IPC); `ehErroSqlite(erro, código)` em `db/connection.ts` traduz violações de UNIQUE/FK | aprovada |
+| D25 | Padrões do renderer (T-10) | Extraídos no 2º uso: `app/useCarregar` (carga + recarga após alteração), `mensagemDeErro` em `app/api.ts`, `ui/BotaoExcluir` (confirmação dentro da página), `ui/Mensagem` (`MensagemErro` e `Aviso`) e `formatarParaEdicao` em `core/money`. Categoria nova criada no próprio formulário do gasto | aprovada |
+| D26 | Visual geométrico (pedido do usuário) | Fundo fixo (`ui/Fundo`): símbolo da árvore de `arvore-simbolo.svg` redesenhado com tokens (`--cor-arvore`, `--cor-superficie`), centro no meio da borda direita, 110vh (formas geométricas do fundo removidas a pedido do usuário). Profundidade por bloco deslocado sem desfoque (`box-shadow` 0 blur) em cards e item ativo do menu; raio 4px; títulos com cubo; mensagens e títulos sempre sobre fundo opaco (contraste AA) | aprovada |
+| D27 | Quitação antecipada (T-11) | Campo opcional `quitadoEm` (competência): nesse mês sai o saldo restante inteiro numa parcela de quitação e nada depois; meses anteriores não mudam. Sem desconto por antecipação por enquanto (pode virar um "valor pago na quitação" depois) | proposta |
+| D28 | Teto de valores (T-11) | `VALOR_MENSAL_MAXIMO` renomeado para `VALOR_MAXIMO` (R$ 10 milhões), usado em salário, gasto fixo e valor total de parcelado | aprovada |
 
 ---
 
@@ -123,25 +129,25 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` concluída · `[-]` cancela
   - `Input` e `Button` são criados em `ui/` agora (primeiro uso).
 
 ### T-09 · Gastos fixos: dados
-- [ ] Concluída
+- [x] Concluída
 - **Objetivo:** criar gastos fixos com categoria (`cor` opcional, RF-07), dia de vencimento e ativo/inativo, com total mensal no core.
-- **Arquivos:** `src/shared/schemas/gastos-fixos.ts`, `src/core/gastos-fixos/gastos-fixos.ts` + `.test.ts`, `migrations/005_categorias_gastos_fixos.sql`, `src/main/db/repositories/gastos-fixos.ts`
+- **Arquivos:** `src/shared/schemas/gastos-fixos.ts`, `src/core/gastos-fixos/gastos-fixos.ts` + `.test.ts`, `migrations/005_categorias_gastos_fixos.sql`, `src/main/db/repositories/gastos-fixos.ts` + `categorias.ts` (+ testes), `src/main/erros.ts`, `src/core/texto.ts`
 - **Depende de:** T-03, T-04
 - **Aceite:**
   - Gastos inativos ficam fora do total (teste).
   - Categoria com nome único e `cor` nula por padrão; não é possível apagar categoria em uso.
 
 ### T-10 · Gastos fixos: tela
-- [ ] Concluída
+- [x] Concluída
 - **Objetivo:** criar IPC e tela para listar, criar, editar e inativar gastos fixos, com a categoria criada no próprio formulário.
-- **Arquivos:** `src/main/ipc/gastos-fixos.ts`, `src/renderer/features/gastos-fixos/GastosFixosPage.tsx`, `GastoFixoForm.tsx`
+- **Arquivos:** `src/main/ipc/gastos-fixos.ts` (+ teste), `src/renderer/features/gastos-fixos/GastosFixosPage.tsx`, `GastoFixoForm.tsx`, `useGastosFixos.ts`, `src/renderer/ui/Select.tsx` + `Checkbox.tsx` + `BotaoExcluir.tsx`, `src/renderer/app/useCarregar.ts`
 - **Depende de:** T-08, T-09
 - **Aceite:**
   - O total mensal na tela bate com o core.
   - Um único formulário serve para criar e editar.
 
 ### T-11 · Parcelados: core
-- [ ] Concluída
+- [x] Concluída
 - **Objetivo:** gerar o cronograma de parcelas (valor e mês de cada uma), a parcela do mês e as restantes.
 - **Arquivos:** `src/shared/schemas/parcelados.ts`, `src/core/parcelados/parcelados.ts`, `parcelados.test.ts`
 - **Depende de:** T-04, D1
