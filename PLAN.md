@@ -34,13 +34,15 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` concluída · `[-]` cancela
 | D19 | Redutor do IRRF (T-07) | Calculado sobre o rendimento tributável bruto; `irrf = max(0, imposto_tabela − max(0, redução))`; vale também para o 13º (informado pelo usuário) | aprovada |
 | D20 | Arredondamento (T-07) | Meio para cima, uma vez só por valor calculado (`dividirArredondando` em `core/money.ts`). INSS: soma exata de todas as faixas e arredonda no total. IRRF: arredonda base × alíquota antes de subtrair a parcela a deduzir; redução limitada ao imposto de tabela | aprovada |
 | D21 | Dependentes do IRRF (T-08) | Valor único em `config` (`dependentes_irrf`), sem histórico; lido via `shared/defaults.ts` | aprovada |
-| D22 | Detalhe da renda (T-08) | Tela de Renda mostra o cálculo de uma competência (salário e tabelas vigentes nela), sem deslocamento de caixa; renderer acessa o main só por `renderer/app/api.ts` (`chamar`) | aprovada |
+| D22 | Detalhe da renda (T-08, revisto na T-13) | Tela de Renda mostra o salário recebido no mês selecionado (trabalhado no anterior), pelo mesmo cálculo do dashboard (`salarioRecebidoNoMes` em `core/renda`, D30); renderer acessa o main só por `renderer/app/api.ts` (`chamar`) | aprovada |
 | D23 | Gasto fixo (T-09) | Um valor só por gasto, sem histórico de vigência: reajuste = editar o valor. Categoria com nome único sem diferenciar maiúsculas, inclusive acentuadas (coluna `nome_chave` normalizada em pt-BR por `core/texto.ts`, pois `COLLATE NOCASE` só cobre ASCII), listada em ordem pt-BR, e `cor` opcional `#rrggbb` (normalizada para minúsculas); exclusão de categoria em uso é bloqueada com mensagem | aprovada |
 | D24 | Erros de domínio (T-09) | `ErroParaUsuario` movido para `main/erros.ts` (repositories lançam sem depender do IPC); `ehErroSqlite(erro, código)` em `db/connection.ts` traduz violações de UNIQUE/FK | aprovada |
 | D25 | Padrões do renderer (T-10) | Extraídos no 2º uso: `app/useCarregar` (carga + recarga após alteração), `mensagemDeErro` em `app/api.ts`, `ui/BotaoExcluir` (confirmação dentro da página), `ui/Mensagem` (`MensagemErro` e `Aviso`) e `formatarParaEdicao` em `core/money`. Categoria nova criada no próprio formulário do gasto | aprovada |
 | D26 | Visual geométrico (pedido do usuário) | Fundo fixo (`ui/Fundo`): símbolo da árvore de `arvore-simbolo.svg` redesenhado com tokens (`--cor-arvore`, `--cor-superficie`), centro no meio da borda direita, 110vh (formas geométricas do fundo removidas a pedido do usuário). Profundidade por bloco deslocado sem desfoque (`box-shadow` 0 blur) em cards e item ativo do menu; raio 4px; títulos com cubo; mensagens e títulos sempre sobre fundo opaco (contraste AA) | aprovada |
 | D27 | Quitação antecipada (T-11) | Campo opcional `quitadoEm` (competência): nesse mês sai o saldo restante inteiro numa parcela de quitação e nada depois; meses anteriores não mudam. Sem desconto por antecipação por enquanto (pode virar um "valor pago na quitação" depois) | proposta |
 | D28 | Teto de valores (T-11) | `VALOR_MENSAL_MAXIMO` renomeado para `VALOR_MAXIMO` (R$ 10 milhões), usado em salário, gasto fixo e valor total de parcelado | aprovada |
+| D29 | Tela de parcelados (T-12) | Quitação feita pela tela na competência selecionada (confirmação na página), com "Desfazer quitação" nos encerrados; editar mantém a quitação. Edição preserva `quitadoEm` e `origemWishlistId` gravados (servidor ignora os do formulário). Lista "Em andamento" pelo término (com "quitação em <mês>" se marcada para o futuro) e "Encerrados" separada. Extraídos no 2º uso: `ui/BotaoConfirmar` (base do `BotaoExcluir`), `app/datas.ts` (`competenciaDeHoje`) e `ui/layout.module.css` (formulário, lista, nota, total) | aprovada |
+| D30 | Salário no regime de caixa (T-13) | Salário recebido em M = salário vigente em M−1 (cálculo único `salarioRecebidoNoMes` em `core/renda`, usado pela tela de Renda e pelo dashboard). INSS pela tabela de M−1 (competência trabalhada); IRRF pela tabela de M (data do pagamento) — assim o salário de dez/2025 pago em jan/2026 já tem o redutor. Sobra negativa no Sankey vira nó "Déficit" entrando no Líquido; ligações zeradas são omitidas; sem tabela de imposto o Sankey fica vazio (a T-14 mostra o aviso) | proposta |
 
 ---
 
@@ -156,18 +158,18 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` concluída · `[-]` cancela
   - O mês de término fica correto na virada de ano; competência depois do fim retorna 0.
 
 ### T-12 · Parcelados: dados e tela
-- [ ] Concluída
+- [x] Concluída
 - **Objetivo:** criar migração (com `origem_wishlist_id` nullable), repository, IPC e tela com progresso (3/10) e mês de término.
-- **Arquivos:** `migrations/006_parcelados.sql`, `src/main/db/repositories/parcelados.ts`, `src/main/ipc/parcelados.ts`, `src/renderer/features/parcelados/ParceladosPage.tsx`
+- **Arquivos:** `migrations/006_parcelados.sql`, `src/main/db/repositories/parcelados.ts` (+ teste), `src/main/ipc/parcelados.ts` (+ teste), `src/renderer/features/parcelados/ParceladosPage.tsx` + `ParceladoForm.tsx` + `useParcelados.ts`, `src/renderer/ui/BotaoConfirmar.tsx`, `src/renderer/app/datas.ts`
 - **Depende de:** T-10, T-11
 - **Aceite:**
   - O CRUD funciona e a lista fica ordenada pelo término.
   - A quitação antecipada encerra as parcelas futuras.
 
 ### T-13 · Dashboard: core
-- [ ] Concluída
+- [~] Concluída
 - **Objetivo:** gerar, com funções puras, o resumo do mês (líquido, comprometido, sobra), os nós e links do Sankey e a projeção de 12 meses.
-- **Arquivos:** `src/core/dashboard/resumo.ts`, `fluxo.ts`, `projecao.ts`, `dashboard.test.ts`
+- **Arquivos:** `src/core/dashboard/resumo.ts`, `fluxo.ts`, `projecao.ts`, `dashboard.test.ts`, `src/shared/schemas/dashboard.ts`
 - **Depende de:** T-07, T-09, T-11
 - **Aceite:**
   - A soma das saídas de cada nó do Sankey é igual à entrada; sobra negativa é sinalizada sem quebrar a estrutura.

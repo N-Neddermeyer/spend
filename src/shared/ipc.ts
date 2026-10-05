@@ -6,6 +6,7 @@ import {
   novaCategoriaSchema,
   novoGastoFixoSchema,
 } from './schemas/gastos-fixos'
+import { novoParceladoSchema, parceladoNoMesSchema, parceladoSchema } from './schemas/parcelados'
 import { dependentesSchema, detalheRendaSchema, novaRendaSchema, rendaSchema } from './schemas/renda'
 
 export const canais = {
@@ -35,6 +36,19 @@ export const canais = {
   },
   'gastosFixos:excluir': { entrada: z.object({ id: idSchema }), saida: vazioSchema },
   'categorias:criar': { entrada: novaCategoriaSchema, saida: categoriaSchema },
+  'parcelados:listar': {
+    entrada: z.object({ competencia: competenciaSchema }),
+    saida: z.object({ itens: z.array(parceladoNoMesSchema), totalNoMes: z.number().int() }),
+  },
+  'parcelados:salvar': {
+    entrada: novoParceladoSchema.and(z.object({ id: idSchema.optional() })),
+    saida: parceladoSchema,
+  },
+  'parcelados:excluir': { entrada: z.object({ id: idSchema }), saida: vazioSchema },
+  'parcelados:quitar': {
+    entrada: z.object({ id: idSchema, competencia: competenciaSchema.nullable() }),
+    saida: parceladoSchema,
+  },
 } as const
 
 export type Canais = typeof canais

@@ -1,12 +1,8 @@
 import { useCallback, useState } from 'react'
-import { competenciaDe } from '../../../core/competencia'
 import type { NovaRenda } from '../../../shared/schemas/renda'
 import { chamar } from '../../app/api'
+import { competenciaDeHoje } from '../../app/datas'
 import { useCarregar } from '../../app/useCarregar'
-
-function competenciaDeHoje(): string {
-  return competenciaDe(new Date().toLocaleDateString('sv-SE'))
-}
 
 export function useRenda() {
   const [competencia, setCompetencia] = useState(competenciaDeHoje)

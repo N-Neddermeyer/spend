@@ -14,20 +14,26 @@ import estilos from './RendaPage.module.css'
 import { useRenda } from './useRenda'
 
 function Detalhe({ detalhe }: { detalhe: DetalheRenda }) {
-  if (detalhe.status === 'sem-renda') return <Aviso>Nenhum salário vigente neste mês.</Aviso>
-  if (detalhe.status === 'sem-tabela')
-    return <Aviso>Não há tabela de {detalhe.tipo} vigente neste mês.</Aviso>
+  const mesTrabalhado = formatarCompetencia(detalhe.competenciaDoSalario)
+  if (detalhe.aviso?.tipo === 'sem-renda') return <Aviso>Nenhum salário vigente em {mesTrabalhado}.</Aviso>
+  if (detalhe.aviso?.tipo === 'sem-tabela')
+    return <Aviso>Não há tabela de {detalhe.aviso.imposto} vigente para o salário de {mesTrabalhado}.</Aviso>
+  if (!detalhe.salario) return null
 
-  const { irrf } = detalhe
+  const { salario } = detalhe
+  const { irrf } = salario
   return (
     <dl className={estilos.linhas}>
-      <dt>Salário bruto</dt>
+      <dt>
+        Salário bruto
+        <span className={estilos.nota}>trabalhado em {mesTrabalhado}</span>
+      </dt>
       <dd>
-        <Money centavos={detalhe.salarioBruto} />
+        <Money centavos={salario.salarioBruto} />
       </dd>
       <dt>INSS</dt>
       <dd>
-        − <Money centavos={detalhe.inss} />
+        − <Money centavos={salario.inss} />
       </dd>
       <dt>
         IRRF
@@ -45,7 +51,7 @@ function Detalhe({ detalhe }: { detalhe: DetalheRenda }) {
       </dd>
       <dt className={estilos.total}>Líquido</dt>
       <dd className={estilos.total}>
-        <Money centavos={detalhe.liquido} />
+        <Money centavos={salario.liquido} />
       </dd>
     </dl>
   )
@@ -110,7 +116,7 @@ export default function RendaPage() {
     <Pagina titulo="Renda">
       <MensagemErro texto={renda.erro} />
       <div className={estilos.grade}>
-        <Card titulo={`Detalhe de ${formatarCompetencia(renda.competencia)}`}>
+        <Card titulo={`Recebido em ${formatarCompetencia(renda.competencia)}`}>
           <div className={estilos.seletorMes}>
             <Input
               rotulo="Mês"

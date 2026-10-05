@@ -1,0 +1,49 @@
+/* Padrões de layout das telas de cadastro (formulário + lista), sem conhecer domínio. */
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+}
+
+.linha {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: var(--esp-3);
+}
+
+.acoes {
+  display: flex;
+  gap: var(--esp-2);
+}
+
+.nota {
+  display: block;
+  font-size: var(--fonte-sm);
+  color: var(--cor-texto-suave);
+}
+
+.total {
+  font-size: var(--fonte-xl);
+  font-weight: var(--peso-forte);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Cada tela define as colunas da linha (grid-template-columns) na sua própria classe. */
+.lista {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+}
+
+.lista li {
+  display: grid;
+  align-items: center;
+  gap: var(--esp-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.suave {
+  color: var(--cor-texto-suave);
+}

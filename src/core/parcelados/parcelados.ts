@@ -1,4 +1,4 @@
-import type { Parcelado } from '../../shared/schemas/parcelados'
+import type { Parcelado, SituacaoParcelado } from '../../shared/schemas/parcelados'
 import { competenciaDe, exigirCompetencia, mesesEntre, somarMeses, type Competencia } from '../competencia'
 import { dividir, ehCentavos, somar, type Centavos } from '../money'
 
@@ -60,17 +60,9 @@ export function parcelaNaCompetencia(parcelado: DadosDoCronograma, competencia: 
   return cronograma(parcelado).find((parcela) => parcela.competencia === competencia) ?? null
 }
 
-export interface Situacao {
-  parcelaAtual: number | null
-  parcelasPagas: number
-  parcelasRestantes: number
-  saldoRestante: Centavos
-  encerrado: boolean
-}
-
 // Pagas = vencidas antes da competência; restantes incluem a do próprio mês.
 // Para "3/10" use parcelaAtual (número da parcela que vence no mês) e numParcelas.
-export function situacaoNaCompetencia(parcelado: DadosDoCronograma, competencia: string): Situacao {
+export function situacaoNaCompetencia(parcelado: DadosDoCronograma, competencia: string): SituacaoParcelado {
   exigirCompetencia(competencia)
   const parcelas = cronograma(parcelado)
   const restantes = parcelas.filter((parcela) => parcela.competencia >= competencia)

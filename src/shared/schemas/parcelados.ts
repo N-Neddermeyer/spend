@@ -3,6 +3,15 @@ import { competenciaSchema, idSchema, VALOR_MAXIMO } from './comum'
 
 export const PARCELAS_MAXIMAS = 120
 
+export function competenciaDaPrimeiraParcela(dataPrimeiraParcela: string): string {
+  return dataPrimeiraParcela.slice(0, 7)
+}
+
+// Fonte única da regra: usada pelo schema e pela mensagem do IPC de quitação.
+export function quitacaoAntesDaPrimeiraParcela(dataPrimeiraParcela: string, quitadoEm: string | null): boolean {
+  return quitadoEm !== null && quitadoEm < competenciaDaPrimeiraParcela(dataPrimeiraParcela)
+}
+
 export const novoParceladoSchema = z
   .object({
     descricao: z.string().trim().min(1).max(80),
@@ -17,12 +26,29 @@ export const novoParceladoSchema = z
     message: 'Cada parcela precisa valer ao menos R$ 0,01',
     path: ['numParcelas'],
   })
-  .refine((parcelado) => !parcelado.quitadoEm || parcelado.quitadoEm >= parcelado.dataPrimeiraParcela.slice(0, 7), {
+  .refine((parcelado) => !quitacaoAntesDaPrimeiraParcela(parcelado.dataPrimeiraParcela, parcelado.quitadoEm), {
     message: 'A quitação não pode ser antes da primeira parcela',
     path: ['quitadoEm'],
   })
 
 export const parceladoSchema = novoParceladoSchema.and(z.object({ id: idSchema }))
 
+export const situacaoParceladoSchema = z.object({
+  parcelaAtual: z.number().int().nullable(),
+  parcelasPagas: z.number().int(),
+  parcelasRestantes: z.number().int(),
+  saldoRestante: z.number().int(),
+  encerrado: z.boolean(),
+})
+
+export const parceladoNoMesSchema = z.object({
+  parcelado: parceladoSchema,
+  situacao: situacaoParceladoSchema,
+  valorNoMes: z.number().int(),
+  ultimaCompetencia: competenciaSchema,
+})
+
 export type NovoParcelado = z.input<typeof novoParceladoSchema>
 export type Parcelado = z.infer<typeof parceladoSchema>
+export type SituacaoParcelado = z.infer<typeof situacaoParceladoSchema>
+export type ParceladoNoMes = z.infer<typeof parceladoNoMesSchema>

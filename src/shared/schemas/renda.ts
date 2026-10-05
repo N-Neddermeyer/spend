@@ -18,17 +18,25 @@ export const salarioLiquidoSchema = z.object({
   liquido: z.number().int(),
 })
 
-export const detalheRendaSchema = z.discriminatedUnion('status', [
-  salarioLiquidoSchema.extend({
-    status: z.literal('ok'),
-    competencia: competenciaSchema,
-    dependentes: dependentesSchema,
-  }),
-  z.object({ status: z.literal('sem-renda'), competencia: competenciaSchema }),
-  z.object({ status: z.literal('sem-tabela'), competencia: competenciaSchema, tipo: tipoImpostoSchema }),
+export const avisoSalarioSchema = z.discriminatedUnion('tipo', [
+  z.object({ tipo: z.literal('sem-renda') }),
+  z.object({ tipo: z.literal('sem-tabela'), imposto: tipoImpostoSchema }),
 ])
+
+// Regime de caixa (D1/D30): o salário recebido em `competencia` foi trabalhado em
+// `competenciaDoSalario` (mês anterior). Usado pela tela de Renda e pelo dashboard.
+export const salarioRecebidoSchema = z.object({
+  competencia: competenciaSchema,
+  competenciaDoSalario: competenciaSchema,
+  salario: salarioLiquidoSchema.nullable(),
+  aviso: avisoSalarioSchema.nullable(),
+})
+
+export const detalheRendaSchema = salarioRecebidoSchema.extend({ dependentes: dependentesSchema })
 
 export type NovaRenda = z.infer<typeof novaRendaSchema>
 export type Renda = z.infer<typeof rendaSchema>
 export type SalarioLiquido = z.infer<typeof salarioLiquidoSchema>
+export type AvisoSalario = z.infer<typeof avisoSalarioSchema>
+export type SalarioRecebido = z.infer<typeof salarioRecebidoSchema>
 export type DetalheRenda = z.infer<typeof detalheRendaSchema>

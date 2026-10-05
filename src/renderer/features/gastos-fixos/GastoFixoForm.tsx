@@ -8,7 +8,7 @@ import { Checkbox } from '../../ui/Checkbox'
 import { Input } from '../../ui/Input'
 import { MensagemErro } from '../../ui/Mensagem'
 import { Select } from '../../ui/Select'
-import estilos from './GastosFixosPage.module.css'
+import layout from '../../ui/layout.module.css'
 
 const NOVA_CATEGORIA = 'nova'
 
@@ -63,9 +63,9 @@ export function GastoFixoForm({ categorias, gasto, onSalvar, onCriarCategoria, o
   }
 
   return (
-    <form className={estilos.formulario} onSubmit={salvar}>
+    <form className={layout.formulario} onSubmit={salvar}>
       <Input rotulo="Nome" value={nome} onChange={(evento) => setNome(evento.target.value)} required maxLength={60} />
-      <div className={estilos.linha}>
+      <div className={layout.linha}>
         <Input
           rotulo="Valor mensal (R$)"
           inputMode="decimal"
@@ -104,7 +104,7 @@ export function GastoFixoForm({ categorias, gasto, onSalvar, onCriarCategoria, o
       )}
       <Checkbox rotulo="Ativo" checked={ativo} onChange={(evento) => setAtivo(evento.target.checked)} />
       <MensagemErro texto={erro} />
-      <div className={estilos.acoes}>
+      <div className={layout.acoes}>
         <Button type="submit">{gasto ? 'Salvar alterações' : 'Adicionar'}</Button>
         {onCancelar && (
           <Button variante="discreto" onClick={onCancelar}>

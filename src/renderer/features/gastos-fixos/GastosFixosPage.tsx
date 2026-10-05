@@ -8,6 +8,7 @@ import { Aviso, MensagemErro } from '../../ui/Mensagem'
 import { Money } from '../../ui/Money'
 import { Pagina } from '../../ui/Pagina'
 import { GastoFixoForm } from './GastoFixoForm'
+import layout from '../../ui/layout.module.css'
 import estilos from './GastosFixosPage.module.css'
 import { useGastosFixos } from './useGastosFixos'
 
@@ -32,19 +33,19 @@ export default function GastosFixosPage() {
       <MensagemErro texto={gastosFixos.erro} />
       <div className={estilos.grade}>
         <Card titulo="Total mensal (ativos)">
-          <p className={estilos.total}>
+          <p className={`${layout.total} ${estilos.resumo}`}>
             <Money centavos={gastosFixos.totalMensal} />
           </p>
           <MensagemErro texto={erroLista} />
           {gastosFixos.carregado && gastosFixos.gastos.length === 0 ? (
             <Aviso>Nenhum gasto fixo cadastrado.</Aviso>
           ) : (
-            <ul className={estilos.lista}>
+            <ul className={`${layout.lista} ${estilos.itens}`}>
               {gastosFixos.gastos.map((gasto) => (
-                <li key={gasto.id} className={gasto.ativo ? undefined : estilos.inativo}>
+                <li key={gasto.id} className={gasto.ativo ? undefined : layout.suave}>
                   <span>
                     {gasto.nome}
-                    <span className={estilos.nota}>
+                    <span className={layout.nota}>
                       {nomeDaCategoria.get(gasto.categoriaId)} · dia {gasto.diaVencimento}
                       {!gasto.ativo && ' · inativo'}
                     </span>

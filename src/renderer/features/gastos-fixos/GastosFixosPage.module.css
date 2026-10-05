@@ -5,52 +5,10 @@
   align-items: start;
 }
 
-.total {
-  font-size: var(--fonte-xl);
-  font-weight: var(--peso-forte);
-  font-variant-numeric: tabular-nums;
+.resumo {
   margin-bottom: var(--esp-6);
 }
 
-.lista {
-  list-style: none;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-3);
-}
-
-.lista li {
-  display: grid;
+.itens li {
   grid-template-columns: 1fr auto auto auto;
-  align-items: center;
-  gap: var(--esp-3);
-  font-variant-numeric: tabular-nums;
-}
-
-.inativo {
-  color: var(--cor-texto-suave);
-}
-
-.nota {
-  display: block;
-  font-size: var(--fonte-sm);
-  color: var(--cor-texto-suave);
-}
-
-.formulario {
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-4);
-}
-
-.linha {
-  display: grid;
-  grid-template-columns: 2fr 1fr;
-  gap: var(--esp-3);
-}
-
-.acoes {
-  display: flex;
-  gap: var(--esp-2);
 }
