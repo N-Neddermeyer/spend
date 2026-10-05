@@ -35,6 +35,16 @@ export function formatarParaEdicao(valor: Centavos): string {
   return FORMATO_EDITAVEL.format(valor / 100)
 }
 
+const FORMATO_PERCENTUAL = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 1 })
+
+// Só para exibição (a divisão gera fração); sem total positivo não há percentual.
+export function formatarPercentual(parte: Centavos, total: Centavos): string | null {
+  exigirCentavos(parte)
+  exigirCentavos(total)
+  if (total <= 0) return null
+  return FORMATO_PERCENTUAL.format(parte / total)
+}
+
 export function somar(...valores: Centavos[]): Centavos {
   valores.forEach(exigirCentavos)
   return valores.reduce((total, valor) => total + valor, 0)

@@ -10,6 +10,7 @@ import { criarRepositorioParcelados } from './db/repositories/parcelados'
 import { criarRepositorioImpostos } from './db/repositories/impostos'
 import { criarRepositorioRenda } from './db/repositories/renda'
 import { handlersApp } from './ipc/app'
+import { criarHandlersDashboard } from './ipc/dashboard'
 import { criarHandlersGastosFixos } from './ipc/gastos-fixos'
 import { criarHandlersParcelados } from './ipc/parcelados'
 import { registrarHandlers } from './ipc/index'
@@ -71,6 +72,7 @@ app
       ...criarHandlersRenda(repositorios),
       ...criarHandlersGastosFixos(repositorios),
       ...criarHandlersParcelados(repositorios),
+      ...criarHandlersDashboard(repositorios),
     }
     registrarHandlers(ipcMain, handlers, (url) => url.startsWith(ORIGEM_RENDERER))
     criarJanela()

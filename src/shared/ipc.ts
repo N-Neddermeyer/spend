@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { competenciaSchema, idSchema, vazioSchema } from './schemas/comum'
+import { dashboardSchema } from './schemas/dashboard'
 import {
   categoriaSchema,
   gastoFixoSchema,
@@ -49,6 +50,7 @@ export const canais = {
     entrada: z.object({ id: idSchema, competencia: competenciaSchema.nullable() }),
     saida: parceladoSchema,
   },
+  'dashboard:obter': { entrada: z.object({ competencia: competenciaSchema }), saida: dashboardSchema },
 } as const
 
 export type Canais = typeof canais

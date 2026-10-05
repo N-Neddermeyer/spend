@@ -52,6 +52,15 @@ export function formatarCompetencia(competencia: string): string {
   return FORMATO_MES.format(new Date(Date.UTC(ano, mes - 1, 1)))
 }
 
+const MES_CURTO = new Intl.DateTimeFormat('pt-BR', { month: 'short', timeZone: 'UTC' })
+
+export function formatarCompetenciaCurta(competencia: string): string {
+  exigirCompetencia(competencia)
+  const [ano, mes] = competencia.split('-').map(Number) as [number, number]
+  const nomeDoMes = MES_CURTO.format(new Date(Date.UTC(ano, mes - 1, 1))).replace('.', '')
+  return `${nomeDoMes}/${String(ano).slice(-2)}`
+}
+
 export function mesesEntre(inicio: string, fim: string): number {
   exigirCompetencia(inicio)
   exigirCompetencia(fim)

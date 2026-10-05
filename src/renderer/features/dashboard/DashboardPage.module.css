@@ -1,15 +1,92 @@
+.seletorMes {
+  max-width: var(--largura-seletor-mes);
+  margin-bottom: var(--esp-6);
+}
+
 .cards {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: var(--esp-6);
 }
 
-.vazio {
-  font-size: var(--fonte-xl);
-  font-weight: var(--peso-forte);
-  color: var(--cor-texto-suave);
+.bloco {
+  margin-top: var(--esp-8);
 }
 
-.dica {
-  margin-top: var(--esp-8);
+/* Sankey */
+.grafico {
+  height: var(--altura-grafico);
+}
+
+.rotuloFluxo {
+  fill: var(--cor-texto);
+  font-size: var(--fonte-sm);
+}
+
+.valorFluxo {
+  fill: var(--cor-texto-suave);
+  font-variant-numeric: tabular-nums;
+}
+
+.ligacaoFluxo {
+  fill: none;
+  stroke-opacity: var(--opacidade-fluxo);
+  transition: stroke-opacity var(--transicao);
+}
+
+.ligacaoFluxo:hover {
+  stroke-opacity: 1;
+}
+
+/* Projeção: cada mês é uma coluna com metade positiva (sobe) e negativa (desce). */
+.projecao {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: var(--esp-2);
+  height: var(--altura-grafico);
+}
+
+.mesProjecao {
+  display: grid;
+  grid-template-rows: 1fr 1fr auto;
+}
+
+.metadePositiva,
+.metadeNegativa {
+  display: flex;
+  justify-content: center;
+}
+
+.metadePositiva {
+  align-items: end;
+  border-bottom: var(--borda-fina) solid var(--cor-borda);
+}
+
+.metadeNegativa {
+  align-items: start;
+}
+
+.barra,
+.barraNegativa {
+  width: 50%;
+  border-radius: var(--raio);
+}
+
+.barra {
+  background: var(--cor-destaque);
+}
+
+/* Déficit: só contorno, para se distinguir sem depender de outra cor. */
+.barraNegativa {
+  background: var(--cor-fundo-profundo);
+  border: var(--borda-fina) solid var(--cor-destaque-texto);
+}
+
+.rotuloMes {
+  margin-top: var(--esp-2);
+  text-align: center;
+  font-size: var(--fonte-sm);
+  color: var(--cor-texto-suave);
 }

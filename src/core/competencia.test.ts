@@ -3,6 +3,7 @@ import {
   competenciaDe,
   ehCompetencia,
   formatarCompetencia,
+  formatarCompetenciaCurta,
   formatarData,
   mesesEntre,
   somarMeses,
@@ -44,6 +45,9 @@ describe('competência', () => {
     expect(formatarCompetencia('2027-01')).toBe('janeiro de 2027')
     expect(() => formatarData('2026-02-31')).toThrow()
     expect(() => formatarCompetencia('2026-13')).toThrow()
+    expect(formatarCompetenciaCurta('2026-10')).toBe('out/26')
+    expect(formatarCompetenciaCurta('2027-05')).toBe('mai/27')
+    expect(() => formatarCompetenciaCurta('2026-1')).toThrow()
   })
 
   it('rejeita entradas inválidas', () => {

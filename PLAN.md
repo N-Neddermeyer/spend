@@ -43,6 +43,7 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` concluída · `[-]` cancela
 | D28 | Teto de valores (T-11) | `VALOR_MENSAL_MAXIMO` renomeado para `VALOR_MAXIMO` (R$ 10 milhões), usado em salário, gasto fixo e valor total de parcelado | aprovada |
 | D29 | Tela de parcelados (T-12) | Quitação feita pela tela na competência selecionada (confirmação na página), com "Desfazer quitação" nos encerrados; editar mantém a quitação. Edição preserva `quitadoEm` e `origemWishlistId` gravados (servidor ignora os do formulário). Lista "Em andamento" pelo término (com "quitação em <mês>" se marcada para o futuro) e "Encerrados" separada. Extraídos no 2º uso: `ui/BotaoConfirmar` (base do `BotaoExcluir`), `app/datas.ts` (`competenciaDeHoje`) e `ui/layout.module.css` (formulário, lista, nota, total) | aprovada |
 | D30 | Salário no regime de caixa (T-13) | Salário recebido em M = salário vigente em M−1 (cálculo único `salarioRecebidoNoMes` em `core/renda`, usado pela tela de Renda e pelo dashboard). INSS pela tabela de M−1 (competência trabalhada); IRRF pela tabela de M (data do pagamento) — assim o salário de dez/2025 pago em jan/2026 já tem o redutor. Sobra negativa no Sankey vira nó "Déficit" entrando no Líquido; ligações zeradas são omitidas; sem tabela de imposto o Sankey fica vazio (a T-14 mostra o aviso) | proposta |
+| D31 | Gráficos do dashboard (T-14) | Sankey com `recharts` 3.10.1 (stack do SPEC) carregado via `React.lazy` fora do chunk inicial; nós e ligações desenhados por componentes próprios com cores `var(--token)` e rótulo em 2 linhas; "% do líquido" só nos destinos do líquido. Projeção em barras CSS (sem biblioteca): positivas sobem, déficit desce só com contorno. Nós com a escala `--cor-grafico-1..7` (todas ≥ 3:1 sobre o card). Sem tabela de imposto, Líquido e Sobra mostram "—" e o mês fica fora da escala das barras. JS do renderer: 250 KB gzip (meta 350 KB); o recharts 3 traz `@reduxjs/toolkit` interno (não é estado do app) | aprovada |
 
 ---
 
@@ -176,9 +177,9 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` concluída · `[-]` cancela
   - A projeção reflete o fim de parcelas e reajustes futuros (testes).
 
 ### T-14 · Dashboard: tela
-- [ ] Concluída
+- [x] Concluída
 - **Objetivo:** mostrar os 3 cards, o Sankey monocromático (recharts) e as barras da projeção, com seletor de mês.
-- **Arquivos:** `src/main/ipc/dashboard.ts`, `src/renderer/features/dashboard/DashboardPage.tsx`, `FluxoSankey.tsx`, `ProjecaoChart.tsx`
+- **Arquivos:** `src/main/ipc/dashboard.ts` (+ teste), `src/renderer/features/dashboard/DashboardPage.tsx`, `FluxoSankey.tsx`, `ProjecaoChart.tsx`, `useDashboard.ts`, `cores.ts`
 - **Depende de:** T-08, T-12, T-13
 - **Aceite:**
   - As cores vêm só dos tokens; o tooltip mostra valor e % do líquido.

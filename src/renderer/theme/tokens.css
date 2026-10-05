@@ -23,6 +23,16 @@
   --cor-fundo-profundo: #112022;
   --cor-arvore: #4a7d83;
 
+  /* Gráficos: escala ciano do destaque, todos ≥ 3:1 sobre --cor-superficie (WCAG 1.4.11):
+     1 = 3.2 · 2 = 3.8 · 3 = 4.6 · 4 = 5.7 · 5 = 7.0 · 6 = 8.4 · 7 = 9.9 */
+  --cor-grafico-1: #4f878d;
+  --cor-grafico-2: #5e9399;
+  --cor-grafico-3: #6fa3a9;
+  --cor-grafico-4: #83b5ba;
+  --cor-grafico-5: #9ac6ca;
+  --cor-grafico-6: #b3d6d9;
+  --cor-grafico-7: #cde6e8;
+
   --esp-1: 4px;
   --esp-2: 8px;
   --esp-3: 12px;
@@ -42,6 +52,9 @@
   --tamanho-logo: 28px;
   --traco: 1.5;
   --opacidade-desabilitado: 0.5;
+  --opacidade-fluxo: 0.45;
+  --altura-grafico: 280px;
+  --largura-seletor-mes: 240px;
 
   --fonte: 'Inter Variable', system-ui, sans-serif;
   --peso-regular: 400;

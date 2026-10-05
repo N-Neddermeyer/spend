@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { dividir, dividirArredondando, formatarParaEdicao, formatarReais, parseReais, somar } from './money'
+import {
+  dividir,
+  dividirArredondando,
+  formatarParaEdicao,
+  formatarPercentual,
+  formatarReais,
+  parseReais,
+  somar,
+} from './money'
 
 const NBSP = String.fromCharCode(0xa0)
 
@@ -42,6 +50,23 @@ describe('formatarParaEdicao', () => {
 
   it('rejeita valor que não é centavo inteiro', () => {
     expect(() => formatarParaEdicao(1.5)).toThrow()
+  })
+})
+
+describe('formatarPercentual', () => {
+  it('formata a fração em pt-BR com até uma casa', () => {
+    expect(formatarPercentual(150000, 497339)).toBe('30,2%')
+    expect(formatarPercentual(497339, 497339)).toBe('100%')
+    expect(formatarPercentual(0, 100)).toBe('0%')
+  })
+
+  it('sem total positivo não há percentual (evita divisão por zero)', () => {
+    expect(formatarPercentual(100, 0)).toBeNull()
+    expect(formatarPercentual(100, -5)).toBeNull()
+  })
+
+  it('rejeita valores que não são centavos inteiros', () => {
+    expect(() => formatarPercentual(1.5, 100)).toThrow()
   })
 })
 
