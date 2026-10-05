@@ -3,13 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "description": "SPEND — planejamento financeiro pessoal",
+  "author": "Nicolas",
   "main": "./out/main/index.js",
   "engines": {
     "node": ">=20.19.0"
   },
   "scripts": {
     "dev": "electron-vite dev",
-    "build": "electron-vite build",
+    "build": "electron-vite build && electron-builder --win",
     "preview": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "lint": "eslint .",
@@ -32,6 +33,7 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "5.2.0",
     "electron": "39.8.10",
+    "electron-builder": "26.15.3",
     "electron-vite": "5.0.0",
     "eslint": "9.39.5",
     "eslint-plugin-react-hooks": "7.1.1",

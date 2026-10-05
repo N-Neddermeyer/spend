@@ -44,6 +44,7 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` concluída · `[-]` cancela
 | D29 | Tela de parcelados (T-12) | Quitação feita pela tela na competência selecionada (confirmação na página), com "Desfazer quitação" nos encerrados; editar mantém a quitação. Edição preserva `quitadoEm` e `origemWishlistId` gravados (servidor ignora os do formulário). Lista "Em andamento" pelo término (com "quitação em <mês>" se marcada para o futuro) e "Encerrados" separada. Extraídos no 2º uso: `ui/BotaoConfirmar` (base do `BotaoExcluir`), `app/datas.ts` (`competenciaDeHoje`) e `ui/layout.module.css` (formulário, lista, nota, total) | aprovada |
 | D30 | Salário no regime de caixa (T-13) | Salário recebido em M = salário vigente em M−1 (cálculo único `salarioRecebidoNoMes` em `core/renda`, usado pela tela de Renda e pelo dashboard). INSS pela tabela de M−1 (competência trabalhada); IRRF pela tabela de M (data do pagamento) — assim o salário de dez/2025 pago em jan/2026 já tem o redutor. Sobra negativa no Sankey vira nó "Déficit" entrando no Líquido; ligações zeradas são omitidas; sem tabela de imposto o Sankey fica vazio (a T-14 mostra o aviso) | proposta |
 | D31 | Gráficos do dashboard (T-14) | Sankey com `recharts` 3.10.1 (stack do SPEC) carregado via `React.lazy` fora do chunk inicial; nós e ligações desenhados por componentes próprios com cores `var(--token)` e rótulo em 2 linhas; "% do líquido" só nos destinos do líquido. Projeção em barras CSS (sem biblioteca): positivas sobem, déficit desce só com contorno. Nós com a escala `--cor-grafico-1..7` (todas ≥ 3:1 sobre o card). Sem tabela de imposto, Líquido e Sobra mostram "—" e o mês fica fora da escala das barras. JS do renderer: 250 KB gzip (meta 350 KB); o recharts 3 traz `@reduxjs/toolkit` interno (não é estado do app) | aprovada |
+| D32 | Instalador (T-15) | `electron-builder` 26.15.3 (dev, aprovado pelo usuário), alvo NSIS com escolha de pasta, sem apagar `userData` ao desinstalar; `npm run build` = `electron-vite build` + `electron-builder --win`, saída em `dist/`. `npmRebuild: false` (binário do D15) e `.node` fora do asar. Sem ícone próprio por enquanto (usa o do Electron). O asar ainda leva as `dependencies` do renderer, que já estão no bundle; só `better-sqlite3` e `zod` são carregados em runtime pelo main | proposta |
 
 ---
 
@@ -187,13 +188,23 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` concluída · `[-]` cancela
   - O handler IPC só chama o core, sem nenhum cálculo próprio.
 
 ### T-15 · Fechamento da Fase 1
-- [ ] Concluída
+- [x] Concluída
 - **Objetivo:** medir as metas do SPEC §1.4 e gerar o instalador. O `electron-builder` precisa de aprovação.
 - **Arquivos:** `electron-builder.yml`, `package.json`, `PLAN.md`
 - **Depende de:** T-14
 - **Aceite:**
   - Tabela com JS gzip, tempo de abertura, RAM e nº de dependências registrada neste arquivo; o que estourar a meta vira task.
   - `npm run build` gera um `.exe` que abre o app.
+- **Medição (2026-10-05, build de produção empacotado, `dist/win-unpacked/SPEND.exe`):**
+
+  | Métrica | Meta | Medido | Como |
+  |---|---|---|---|
+  | JS do renderer (gzip) | ≤ 350 KB | 246,5 KiB (252.443 B) — inicial 119,1 + Sankey lazy 118,9 + telas 8,5 KiB | `gzip -9` de cada `out/renderer/assets/*.js` |
+  | Abertura a frio até o dashboard | ≤ 2 s | 0,70 s na 1ª execução; 0,54–0,62 s nas 4 seguintes | do `Start-Process` até a primeira pintura da janela (`ready-to-show`); os dados do dashboard chegam pelo IPC logo depois. Banco real com dados. A 1ª execução não é a frio de verdade, porque os arquivos estavam no cache do sistema logo após o build |
+  | RAM em repouso | ≤ 200 MB | 115 MB | soma do *working set* privado dos 4 processos, 20 s após abrir (soma do *working set* bruto: 361 MB, conta as DLLs compartilhadas várias vezes) |
+  | Dependências de produção | ≤ 10 | 7 | `dependencies` do `package.json` |
+
+  Nenhuma meta estourou. Instalador NSIS: 97 MB; `app.asar`: 61 MB, a maior parte de libs do renderer que já vão no bundle do Vite (ver D32).
 
 ---
 
