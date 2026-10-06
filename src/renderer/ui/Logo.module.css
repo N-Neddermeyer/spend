@@ -1,0 +1,18 @@
+.logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: var(--tamanho-logo);
+  height: var(--tamanho-logo);
+  border-radius: var(--raio);
+  background: linear-gradient(135deg, var(--cor-destaque-hover), var(--cor-superficie));
+  border: var(--borda-fina) solid var(--cor-borda);
+}
+
+.carteira {
+  width: 60%;
+  height: 60%;
+  background: linear-gradient(135deg, var(--cor-texto), var(--cor-ciano));
+  mask: url('../assets/carteira.svg') center / contain no-repeat;
+}

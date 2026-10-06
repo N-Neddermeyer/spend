@@ -1,0 +1,19 @@
+appId: br.spend.app
+productName: SPEND
+directories:
+  output: dist
+files:
+  - out/**
+  - package.json
+  # fontes C do SQLite: o binário pré-compilado (D15) já basta
+  - '!node_modules/better-sqlite3/{deps,src}/**'
+# o .npmrc já baixa o better-sqlite3 na ABI do Electron (D15); sem VS Build Tools não há como recompilar
+npmRebuild: false
+asarUnpack:
+  - '**/*.node'
+win:
+  target: nsis
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  deleteAppDataOnUninstall: false
