@@ -75,13 +75,12 @@
 }
 
 .barra {
-  background: var(--cor-destaque);
+  background: linear-gradient(to top, color-mix(in srgb, var(--cor-positivo) var(--mistura-barra), var(--cor-superficie)), var(--cor-positivo));
 }
 
-/* Déficit: só contorno, para se distinguir sem depender de outra cor. */
+/* Déficit: cor própria e sentido oposto (desce), para não depender só da cor. */
 .barraNegativa {
-  background: var(--cor-fundo-profundo);
-  border: var(--borda-fina) solid var(--cor-destaque-texto);
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--cor-negativo) var(--mistura-barra), var(--cor-superficie)), var(--cor-negativo));
 }
 
 .rotuloMes {

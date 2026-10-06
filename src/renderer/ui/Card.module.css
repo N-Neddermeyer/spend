@@ -1,16 +1,46 @@
-/* Bloco chapado deslocado atrás do card (box-shadow sem desfoque = retângulo sólido,
-   não sombra): profundidade por sobreposição de formas, como o fundo. */
 .card {
+  position: relative;
+  overflow: hidden;
   background: var(--cor-superficie);
   border: var(--borda-fina) solid var(--cor-borda);
   border-radius: var(--raio);
   padding: var(--esp-6);
-  box-shadow: var(--deslocamento) var(--deslocamento) 0 var(--cor-fundo-profundo);
+  box-shadow: var(--sombra);
+}
+
+.card[data-tom]::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--borda-acento);
+  background: var(--tom);
 }
 
 .titulo {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
   font-size: var(--fonte-sm);
   font-weight: var(--peso-regular);
   color: var(--cor-texto-suave);
-  margin-bottom: var(--esp-2);
+  margin-bottom: var(--esp-3);
+}
+
+/* Sem tom, o chip fica no texto suave. */
+.chip {
+  --tom-chip: var(--tom, var(--cor-texto-suave));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--icone-chip);
+  height: var(--icone-chip);
+  border-radius: var(--raio);
+  background: color-mix(in srgb, var(--tom-chip) 16%, var(--cor-superficie));
+  color: var(--tom-chip);
+}
+
+.chip svg {
+  width: var(--icone);
+  height: var(--icone);
+  stroke-width: var(--traco);
 }

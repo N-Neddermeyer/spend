@@ -1,3 +1,4 @@
+import { Wallet } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { ehCompetencia, formatarCompetencia, formatarData } from '../../../core/competencia'
 import { parseReais } from '../../../core/money'
@@ -116,7 +117,7 @@ export default function RendaPage() {
     <Pagina titulo="Renda">
       <MensagemErro texto={renda.erro} />
       <div className={estilos.grade}>
-        <Card titulo={`Recebido em ${formatarCompetencia(renda.competencia)}`}>
+        <Card titulo={`Recebido em ${formatarCompetencia(renda.competencia)}`} tom="menta" icone={Wallet}>
           <div className={estilos.seletorMes}>
             <Input
               rotulo="Mês"

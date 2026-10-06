@@ -7,7 +7,7 @@
 }
 
 .checkbox input {
-  accent-color: var(--cor-destaque);
+  accent-color: var(--cor-ciano);
   width: var(--esp-4);
   height: var(--esp-4);
 }

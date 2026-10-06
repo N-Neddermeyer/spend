@@ -1,19 +1,4 @@
-/* Faixa opaca: o título nunca fica direto sobre as formas do fundo (contraste AA). */
-.cabecalho {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--esp-3);
-  margin-bottom: var(--esp-8);
-  padding: var(--esp-2) var(--esp-4) var(--esp-2) var(--esp-3);
-  border-radius: var(--raio);
-  background: var(--cor-fundo);
-}
-
-.cubo {
-  width: var(--cubo-pequeno);
-  height: var(--cubo-pequeno);
-}
-
 .titulo {
-  font-size: var(--fonte-lg);
+  font-size: var(--fonte-titulo);
+  margin-bottom: var(--esp-8);
 }

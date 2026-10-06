@@ -13,8 +13,12 @@ body,
   height: 100%;
 }
 
+/* Brilhos suaves dos acentos sobre o fundo; ficam atrás dos cards (opacos), sem afetar contraste. */
 body {
-  background: var(--cor-fundo);
+  background:
+    radial-gradient(circle at 20% 0%, color-mix(in srgb, var(--cor-ciano) 9%, transparent), transparent 40%),
+    radial-gradient(circle at 100% 100%, color-mix(in srgb, var(--cor-menta) 7%, transparent), transparent 45%),
+    var(--cor-fundo);
   color: var(--cor-texto);
   font-family: var(--fonte);
   font-size: var(--fonte-md);
@@ -35,6 +39,6 @@ button {
 }
 
 :focus-visible {
-  outline: var(--borda-fina) solid var(--cor-destaque-texto);
+  outline: var(--borda-fina) solid var(--cor-ciano);
   outline-offset: var(--esp-1);
 }

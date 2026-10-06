@@ -50,11 +50,11 @@ Metas (verificar no build):
 - Nada de "mágica": sem geração de código, sem decorators, sem reflexão.
 
 ### 1.6 Visual — bonito e simples
-- Minimalista: muito espaço negativo, hierarquia por tamanho e peso de fonte, não por cor.
-- Fundo `#17292B`, destaque `#376166`; demais tons derivados dessas duas nos tokens.
+- Moderno e limpo: muito espaço negativo, hierarquia por tamanho e peso de fonte.
+- Fundo `#17292B`, destaque `#376166` e neutros derivados; acentos coloridos (ciano, menta, âmbar, coral, rosa, violeta, céu) identificam domínios no menu, nos cards e nos gráficos, sempre definidos nos tokens.
 - Escala de espaçamento em múltiplos de 4 px. Raio único para cards e inputs.
 - Fonte Inter, no máximo 2 pesos (400 e 600). Ícones lucide-react, traço fino.
-- Sem sombras pesadas, gradientes, animações longas. Transições ≤ 150 ms.
+- Sombras suaves e gradientes sutis só em superfícies e acentos; sem animações longas. Transições ≤ 150 ms.
 - Contraste de texto AA no mínimo.
 
 ---
@@ -108,7 +108,7 @@ Regras de dependência entre camadas:
 - **RF-02 Impostos**: calcular INSS e IRRF a partir das faixas vigentes em `tabelas_impostos`; exibir líquido.
 - **RF-03 Gastos fixos**: CRUD com nome, valor, dia de vencimento, categoria e ativo/inativo.
 - **RF-04 Parcelados**: CRUD com valor total, nº de parcelas e data da 1ª; parcela do mês calculada.
-- **RF-05 Dashboard**: 3 cards (líquido, comprometido, sobra) + Sankey Bruto → Impostos/Líquido → Gastos/Parcelas/Sobra, em tons monocromáticos.
+- **RF-05 Dashboard**: 3 cards (líquido, comprometido, sobra) + Sankey Bruto → Impostos/Líquido → Gastos/Parcelas/Sobra, com um acento por nó.
 - **RF-06 Projeção**: sobra mensal dos próximos 12 meses considerando fim de parcelas.
 - **RF-07 Categorias**: com coluna `cor` opcional (personalização vem depois).
 

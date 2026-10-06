@@ -1,3 +1,4 @@
+import { Receipt } from 'lucide-react'
 import { useState } from 'react'
 import type { GastoFixo } from '../../../shared/schemas/gastos-fixos'
 import { mensagemDeErro } from '../../app/api'
@@ -32,7 +33,7 @@ export default function GastosFixosPage() {
     <Pagina titulo="Gastos fixos">
       <MensagemErro texto={gastosFixos.erro} />
       <div className={estilos.grade}>
-        <Card titulo="Total mensal (ativos)">
+        <Card titulo="Total mensal (ativos)" tom="ambar" icone={Receipt}>
           <p className={`${layout.total} ${estilos.resumo}`}>
             <Money centavos={gastosFixos.totalMensal} />
           </p>

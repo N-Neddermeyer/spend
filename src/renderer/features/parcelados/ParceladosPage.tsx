@@ -1,3 +1,4 @@
+import { CreditCard } from 'lucide-react'
 import { useState } from 'react'
 import { competenciaDe, ehCompetencia, formatarCompetencia } from '../../../core/competencia'
 import type { Parcelado, ParceladoNoMes } from '../../../shared/schemas/parcelados'
@@ -55,7 +56,7 @@ export default function ParceladosPage() {
       <MensagemErro texto={parcelados.erro} />
       <div className={estilos.grade}>
         <div className={estilos.coluna}>
-          <Card titulo={`Parcelas de ${mesSelecionado}`}>
+          <Card titulo={`Parcelas de ${mesSelecionado}`} tom="rosa" icone={CreditCard}>
             <div className={estilos.resumo}>
               <p className={layout.total}>
                 <Money centavos={parcelados.totalNoMes} />

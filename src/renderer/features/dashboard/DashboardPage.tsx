@@ -1,3 +1,4 @@
+import { PiggyBank, Receipt, TrendingDown, Wallet } from 'lucide-react'
 import { lazy, Suspense } from 'react'
 import { ehCompetencia, formatarCompetencia } from '../../../core/competencia'
 import { formatarPercentual } from '../../../core/money'
@@ -36,11 +37,11 @@ function Cards({ resumo }: { resumo: ResumoMes }) {
   const deficit = liquidoConhecido && resumo.sobra < 0
   return (
     <div className={estilos.cards}>
-      <Card titulo="Líquido">
+      <Card titulo="Líquido" tom="ciano" icone={Wallet}>
         <ValorOuTraco centavos={resumo.liquido} conhecido={liquidoConhecido} />
         <span className={layout.nota}>salário de {formatarCompetencia(resumo.competenciaDoSalario)}</span>
       </Card>
-      <Card titulo="Comprometido">
+      <Card titulo="Comprometido" tom="ambar" icone={Receipt}>
         <p className={layout.total}>
           <Money centavos={resumo.comprometido} />
         </p>
@@ -49,7 +50,7 @@ function Cards({ resumo }: { resumo: ResumoMes }) {
           {percentualComprometido && ` · ${percentualComprometido} do líquido`}
         </span>
       </Card>
-      <Card titulo={deficit ? 'Déficit' : 'Sobra'}>
+      <Card titulo={deficit ? 'Déficit' : 'Sobra'} tom={deficit ? 'coral' : 'menta'} icone={deficit ? TrendingDown : PiggyBank}>
         <ValorOuTraco centavos={resumo.sobra} conhecido={liquidoConhecido} />
         <span className={layout.nota}>
           {!liquidoConhecido ? 'depende do líquido' : deficit ? 'o comprometido passa do líquido' : 'livre no mês'}

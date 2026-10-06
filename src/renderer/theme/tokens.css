@@ -1,37 +1,38 @@
 /*
  * Única fonte de cores, espaços, raio e tipografia (SPEC §1.1).
- * Base: fundo #17292B e destaque #376166; os demais tons derivam deles.
+ * Base: fundo #17292B e destaque #376166; os neutros derivam deles.
  * Contraste medido (WCAG):
  *   --cor-texto        sobre fundo 13.1 · superfície 11.2 · superfície-2 9.0 · destaque 5.9
  *   --cor-texto-suave  sobre fundo 7.6  · superfície 6.5  · superfície-2 5.2  (não usar sobre destaque)
- *   --cor-destaque-texto sobre fundo 7.1 · superfície 6.1 · superfície-2 4.9
  */
 :root {
   --cor-fundo: #17292b;
+  --cor-fundo-profundo: #112022;
   --cor-superficie: #1e3538;
   --cor-superficie-2: #27444a;
   --cor-borda: #2f4e52;
   --cor-destaque: #376166;
   --cor-destaque-hover: #417178;
-  --cor-destaque-texto: #87babf;
   --cor-texto: #e8f0f0;
   --cor-texto-suave: #a3bcbd;
 
-  /* Decoração (fundo, cubos, retângulos): tons derivados, nunca usados como cor de texto.
-     --cor-arvore é o traço do arvore-simbolo.svg original (#4a7d83); o quadro dele (#1f3639)
-     foi aproximado para --cor-superficie (#1e3538), mantendo os contrastes medidos acima. */
-  --cor-fundo-profundo: #112022;
-  --cor-arvore: #4a7d83;
+  /* Acentos: identificam domínios (menu, cards, gráficos). Contraste sobre --cor-superficie,
+     todos ≥ 3:1 para gráficos (WCAG 1.4.11) e ≥ 4.5:1 como texto:
+     ciano 6.6 · menta 7.2 · âmbar 7.3 · coral 4.9 · rosa 5.7 · violeta 5.4 · céu 6.0.
+     Texto sobre acento usa --cor-sobre-acento (≥ 6.3:1 em todos). */
+  --cor-ciano: #5cc8d0;
+  --cor-menta: #5ed6a8;
+  --cor-ambar: #f4b860;
+  --cor-coral: #f27c6e;
+  --cor-rosa: #ee8fb8;
+  --cor-violeta: #a99bf5;
+  --cor-ceu: #6ab8f0;
+  --cor-sobre-acento: var(--cor-fundo-profundo);
 
-  /* Gráficos: escala ciano do destaque, todos ≥ 3:1 sobre --cor-superficie (WCAG 1.4.11):
-     1 = 3.2 · 2 = 3.8 · 3 = 4.6 · 4 = 5.7 · 5 = 7.0 · 6 = 8.4 · 7 = 9.9 */
-  --cor-grafico-1: #4f878d;
-  --cor-grafico-2: #5e9399;
-  --cor-grafico-3: #6fa3a9;
-  --cor-grafico-4: #83b5ba;
-  --cor-grafico-5: #9ac6ca;
-  --cor-grafico-6: #b3d6d9;
-  --cor-grafico-7: #cde6e8;
+  --cor-positivo: var(--cor-menta);
+  --cor-negativo: var(--cor-coral);
+
+  --sombra: 0 12px 32px rgb(0 0 0 / 0.28);
 
   --esp-1: 4px;
   --esp-2: 8px;
@@ -41,18 +42,20 @@
   --esp-8: 32px;
   --esp-12: 48px;
 
-  --raio: 4px;
-  --deslocamento: var(--esp-2);
-  --deslocamento-pequeno: var(--esp-1);
-  --tamanho-arvore: 110vh;
-  --cubo-pequeno: 20px;
+  --raio: 10px;
   --borda-fina: 1px;
-  --largura-menu: 64px;
+  --borda-acento: 3px;
+  --largura-menu: 232px;
+  --largura-conteudo: 1200px;
   --icone: 20px;
-  --tamanho-logo: 28px;
+  --icone-chip: 32px;
+  --tamanho-logo: 40px;
   --traco: 1.5;
   --opacidade-desabilitado: 0.5;
-  --opacidade-fluxo: 0.45;
+  --opacidade-fluxo: 0.35;
+  --opacidade-pinheiro: 0.55;
+  /* Base do gradiente das barras: 70% do acento ainda dá ≥ 3:1 sobre o card (menta 4.4 · coral 3.1). */
+  --mistura-barra: 70%;
   --altura-grafico: 280px;
   --largura-seletor-mes: 240px;
 
@@ -62,8 +65,18 @@
   --fonte-sm: 13px;
   --fonte-md: 15px;
   --fonte-lg: 20px;
+  --fonte-titulo: 26px;
   --fonte-xl: 32px;
   --altura-linha: 1.5;
 
   --transicao: 120ms ease-out;
 }
+
+/* Tom de um componente: quem define data-tom recebe --tom (ui/ não conhece domínio). */
+[data-tom='ciano'] { --tom: var(--cor-ciano); }
+[data-tom='menta'] { --tom: var(--cor-menta); }
+[data-tom='ambar'] { --tom: var(--cor-ambar); }
+[data-tom='coral'] { --tom: var(--cor-coral); }
+[data-tom='rosa'] { --tom: var(--cor-rosa); }
+[data-tom='violeta'] { --tom: var(--cor-violeta); }
+[data-tom='ceu'] { --tom: var(--cor-ceu); }

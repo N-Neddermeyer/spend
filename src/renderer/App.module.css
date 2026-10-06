@@ -1,6 +1,4 @@
 .shell {
-  position: relative;
-  z-index: 1;
   display: grid;
   grid-template-columns: var(--largura-menu) 1fr;
   height: 100%;
@@ -9,33 +7,50 @@
 .menu {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: var(--esp-2);
-  padding: var(--esp-4) 0;
-  background: color-mix(in srgb, var(--cor-fundo) 88%, transparent);
+  gap: var(--esp-1);
+  padding: var(--esp-6) var(--esp-4) 0;
+  background: var(--cor-fundo-profundo);
   border-right: var(--borda-fina) solid var(--cor-borda);
+  overflow: hidden;
 }
 
-.logo {
+.marca {
   display: flex;
-  color: var(--cor-destaque-texto);
-  margin-bottom: var(--esp-6);
+  align-items: center;
+  gap: var(--esp-3);
+  padding: 0 var(--esp-2);
+  margin-bottom: var(--esp-8);
+}
+
+.nome {
+  font-size: var(--fonte-lg);
+  font-weight: var(--peso-forte);
+  letter-spacing: 0.08em;
 }
 
 .item {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: center;
-  width: var(--esp-12);
-  height: var(--esp-12);
+  gap: var(--esp-3);
+  padding: var(--esp-2) var(--esp-3);
   border: none;
   border-radius: var(--raio);
   background: transparent;
   color: var(--cor-texto-suave);
+  text-align: left;
   cursor: pointer;
   transition:
     background var(--transicao),
     color var(--transicao);
+}
+
+.item svg {
+  flex-shrink: 0;
+  width: var(--icone);
+  height: var(--icone);
+  stroke-width: var(--traco);
+  color: var(--tom);
 }
 
 .item:hover {
@@ -43,11 +58,33 @@
   color: var(--cor-texto);
 }
 
-/* Bloco chapado deslocado (box-shadow sem desfoque), o mesmo recurso dos cards. */
+/* Ativo: fundo no tom da tela e barra lateral no mesmo tom. */
 .item[aria-current='page'] {
-  background: var(--cor-destaque);
+  background: color-mix(in srgb, var(--tom) 14%, var(--cor-fundo-profundo));
   color: var(--cor-texto);
-  box-shadow: var(--deslocamento-pequeno) var(--deslocamento-pequeno) 0 var(--cor-fundo-profundo);
+  font-weight: var(--peso-forte);
+}
+
+.item[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  left: calc(-1 * var(--esp-4));
+  top: var(--esp-2);
+  bottom: var(--esp-2);
+  width: var(--borda-acento);
+  border-radius: 0 var(--raio) var(--raio) 0;
+  background: var(--tom);
+}
+
+/* Pinheiro (assets/pinheiro.png) como máscara: ocupa o espaço livre no pé do menu,
+   pintado com o destaque subindo para o ciano. */
+.pinheiro {
+  flex: 1;
+  min-height: 0;
+  margin: var(--esp-6) calc(-1 * var(--esp-4)) 0;
+  background: linear-gradient(to top, var(--cor-destaque), var(--cor-ciano));
+  opacity: var(--opacidade-pinheiro);
+  mask: url('./assets/pinheiro.png') bottom center / contain no-repeat;
 }
 
 .conteudo {
@@ -55,14 +92,7 @@
   padding: var(--esp-12);
 }
 
-.item svg {
-  width: var(--icone);
-  height: var(--icone);
-  stroke-width: var(--traco);
-}
-
-.logo svg {
-  width: var(--tamanho-logo);
-  height: var(--tamanho-logo);
-  stroke-width: var(--traco);
+.coluna {
+  max-width: var(--largura-conteudo);
+  margin: 0 auto;
 }

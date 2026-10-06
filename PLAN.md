@@ -38,13 +38,14 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` concluída · `[-]` cancela
 | D23 | Gasto fixo (T-09) | Um valor só por gasto, sem histórico de vigência: reajuste = editar o valor. Categoria com nome único sem diferenciar maiúsculas, inclusive acentuadas (coluna `nome_chave` normalizada em pt-BR por `core/texto.ts`, pois `COLLATE NOCASE` só cobre ASCII), listada em ordem pt-BR, e `cor` opcional `#rrggbb` (normalizada para minúsculas); exclusão de categoria em uso é bloqueada com mensagem | aprovada |
 | D24 | Erros de domínio (T-09) | `ErroParaUsuario` movido para `main/erros.ts` (repositories lançam sem depender do IPC); `ehErroSqlite(erro, código)` em `db/connection.ts` traduz violações de UNIQUE/FK | aprovada |
 | D25 | Padrões do renderer (T-10) | Extraídos no 2º uso: `app/useCarregar` (carga + recarga após alteração), `mensagemDeErro` em `app/api.ts`, `ui/BotaoExcluir` (confirmação dentro da página), `ui/Mensagem` (`MensagemErro` e `Aviso`) e `formatarParaEdicao` em `core/money`. Categoria nova criada no próprio formulário do gasto | aprovada |
-| D26 | Visual geométrico (pedido do usuário) | Fundo fixo (`ui/Fundo`): símbolo da árvore de `arvore-simbolo.svg` redesenhado com tokens (`--cor-arvore`, `--cor-superficie`), centro no meio da borda direita, 110vh (formas geométricas do fundo removidas a pedido do usuário). Profundidade por bloco deslocado sem desfoque (`box-shadow` 0 blur) em cards e item ativo do menu; raio 4px; títulos com cubo; mensagens e títulos sempre sobre fundo opaco (contraste AA) | aprovada |
+| D26 | Visual geométrico (pedido do usuário) | Fundo fixo (`ui/Fundo`): símbolo da árvore de `arvore-simbolo.svg` redesenhado com tokens (`--cor-arvore`, `--cor-superficie`), centro no meio da borda direita, 110vh (formas geométricas do fundo removidas a pedido do usuário). Profundidade por bloco deslocado sem desfoque (`box-shadow` 0 blur) em cards e item ativo do menu; raio 4px; títulos com cubo; mensagens e títulos sempre sobre fundo opaco (contraste AA) | substituída pela D33 |
 | D27 | Quitação antecipada (T-11) | Campo opcional `quitadoEm` (competência): nesse mês sai o saldo restante inteiro numa parcela de quitação e nada depois; meses anteriores não mudam. Sem desconto por antecipação por enquanto (pode virar um "valor pago na quitação" depois) | proposta |
 | D28 | Teto de valores (T-11) | `VALOR_MENSAL_MAXIMO` renomeado para `VALOR_MAXIMO` (R$ 10 milhões), usado em salário, gasto fixo e valor total de parcelado | aprovada |
 | D29 | Tela de parcelados (T-12) | Quitação feita pela tela na competência selecionada (confirmação na página), com "Desfazer quitação" nos encerrados; editar mantém a quitação. Edição preserva `quitadoEm` e `origemWishlistId` gravados (servidor ignora os do formulário). Lista "Em andamento" pelo término (com "quitação em <mês>" se marcada para o futuro) e "Encerrados" separada. Extraídos no 2º uso: `ui/BotaoConfirmar` (base do `BotaoExcluir`), `app/datas.ts` (`competenciaDeHoje`) e `ui/layout.module.css` (formulário, lista, nota, total) | aprovada |
 | D30 | Salário no regime de caixa (T-13) | Salário recebido em M = salário vigente em M−1 (cálculo único `salarioRecebidoNoMes` em `core/renda`, usado pela tela de Renda e pelo dashboard). INSS pela tabela de M−1 (competência trabalhada); IRRF pela tabela de M (data do pagamento) — assim o salário de dez/2025 pago em jan/2026 já tem o redutor. Sobra negativa no Sankey vira nó "Déficit" entrando no Líquido; ligações zeradas são omitidas; sem tabela de imposto o Sankey fica vazio (a T-14 mostra o aviso) | proposta |
-| D31 | Gráficos do dashboard (T-14) | Sankey com `recharts` 3.10.1 (stack do SPEC) carregado via `React.lazy` fora do chunk inicial; nós e ligações desenhados por componentes próprios com cores `var(--token)` e rótulo em 2 linhas; "% do líquido" só nos destinos do líquido. Projeção em barras CSS (sem biblioteca): positivas sobem, déficit desce só com contorno. Nós com a escala `--cor-grafico-1..7` (todas ≥ 3:1 sobre o card). Sem tabela de imposto, Líquido e Sobra mostram "—" e o mês fica fora da escala das barras. JS do renderer: 250 KB gzip (meta 350 KB); o recharts 3 traz `@reduxjs/toolkit` interno (não é estado do app) | aprovada |
-| D32 | Instalador (T-15) | `electron-builder` 26.15.3 (dev, aprovado pelo usuário), alvo NSIS com escolha de pasta, sem apagar `userData` ao desinstalar; `npm run build` = `electron-vite build` + `electron-builder --win`, saída em `dist/`. `npmRebuild: false` (binário do D15) e `.node` fora do asar. Sem ícone próprio por enquanto (usa o do Electron). O asar ainda leva as `dependencies` do renderer, que já estão no bundle; só `better-sqlite3` e `zod` são carregados em runtime pelo main | proposta |
+| D31 | Gráficos do dashboard (T-14) | Sankey com `recharts` 3.10.1 (stack do SPEC) carregado via `React.lazy` fora do chunk inicial; nós e ligações desenhados por componentes próprios com cores `var(--token)` e rótulo em 2 linhas; "% do líquido" só nos destinos do líquido. Projeção em barras CSS (sem biblioteca): positivas sobem, déficit desce só com contorno. Nós com a escala `--cor-grafico-1..7` (todas ≥ 3:1 sobre o card). Sem tabela de imposto, Líquido e Sobra mostram "—" e o mês fica fora da escala das barras. JS do renderer: 250 KB gzip (meta 350 KB); o recharts 3 traz `@reduxjs/toolkit` interno (não é estado do app) | aprovada; cores dos nós e das barras substituídas pela D33 |
+| D32 | Instalador (T-15) | `electron-builder` 26.15.3 (dev, aprovado pelo usuário), alvo NSIS com escolha de pasta, sem apagar `userData` ao desinstalar; `npm run build` = `electron-vite build` + `electron-builder --win`, saída em `dist/`. `npmRebuild: false` (binário do D15) e `.node` fora do asar. Ícone `build/icon.png` (512 px; o builder converte em .ico) gerado por `npx electron scripts/gerar-icone.mjs` a partir da logo (D33). O asar ainda leva as `dependencies` do renderer, que já estão no bundle; só `better-sqlite3` e `zod` são carregados em runtime pelo main | aprovada |
+| D33 | Identidade visual moderna (T-15a, pedido do usuário) | Logo = carteira (`assets/carteira.svg`) e pinheiro (`assets/pinheiro.png`, do PNG enviado, reduzido a 600 px) usados como máscara CSS e pintados com tokens; o pinheiro fica no pé do menu lateral (agora com rótulos, 232 px). Acentos `--cor-ciano/menta/ambar/coral/rosa/violeta/ceu` (≥ 4.5:1 sobre o card) atribuídos por `data-tom` (`ui/tom.ts`): cada tela, card de resumo e nó do Sankey tem um tom (substitui a escala `--cor-grafico-*` da D31). Cards com faixa no tom, chip de ícone, raio 10 px e sombra suave; botão primário em gradiente ciano→menta; brilhos radiais no fundo; conteúdo centralizado até 1200 px. `ui/Fundo`, `ui/Cubo` e `arvore-simbolo.svg` removidos. SPEC §1.6 e RF-05 atualizados | aprovada |
 
 ---
 
@@ -206,6 +207,15 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` concluída · `[-]` cancela
 
   Nenhuma meta estourou. Instalador NSIS: 97 MB; `app.asar`: 61 MB, a maior parte de libs do renderer que já vão no bundle do Vite (ver D32).
 
+### T-15a · Identidade visual (pedido do usuário)
+- [x] Concluída
+- **Objetivo:** trocar logo e fundo pelos arquivos do usuário (carteira e pinheiro) nas cores do app e modernizar o visual com mais cores (D33).
+- **Arquivos:** `src/renderer/theme/tokens.css` + `global.css`, `src/renderer/App.tsx` + `.module.css`, `src/renderer/app/telas.ts`, `src/renderer/ui/Logo.tsx` + `.module.css`, `Card`, `Pagina`, `Button`, `Input`, `Mensagem`, `Checkbox`, `tom.ts`, `src/renderer/assets/`, `features/dashboard/cores.ts` + `DashboardPage`, cards de resumo de Renda/Gastos fixos/Parcelados, `scripts/gerar-icone.mjs`, `build/icon.png`, `SPEC.md`
+- **Depende de:** T-15
+- **Aceite:**
+  - O instalador e a janela usam o ícone da carteira; o menu mostra o pinheiro.
+  - Nenhum hex fora de `tokens.css`; contraste dos acentos medido e registrado nos tokens.
+
 ---
 
 ## Fase 2 — Wishlist e agente
@@ -307,7 +317,7 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` concluída · `[-]` cancela
 
 ### T-26 · Personalização de cores
 - [ ] Concluída
-- **Objetivo:** editar os tokens principais e a cor por categoria, salvando em `config` e aplicando em runtime.
+- **Objetivo:** editar os tokens principais e a cor por categoria, salvando em `config` e aplicando em runtime (os acentos e `data-tom` da D33 já existem).
 - **Arquivos:** `src/core/tema/paleta.ts` + `.test.ts`, `src/renderer/theme/ThemeProvider.tsx`, `src/renderer/features/config/Tema.tsx`
 - **Depende de:** T-24
 - **Aceite:**

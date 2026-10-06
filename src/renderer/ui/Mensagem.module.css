@@ -1,13 +1,11 @@
-/* Erro tem fundo opaco porque pode aparecer fora de cards, sobre as formas decorativas.
-   Aviso não tem: use-o só dentro de um Card (fundo opaco garante o contraste AA). */
 .erro {
   font-size: var(--fonte-sm);
   color: var(--cor-texto);
   margin-bottom: var(--esp-4);
   padding: var(--esp-2) var(--esp-3);
-  border-left: var(--esp-1) solid var(--cor-destaque-texto);
+  border-left: var(--borda-acento) solid var(--cor-negativo);
   border-radius: var(--raio);
-  background: var(--cor-superficie-2);
+  background: color-mix(in srgb, var(--cor-negativo) 14%, var(--cor-superficie));
 }
 
 .aviso {

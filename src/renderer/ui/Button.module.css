@@ -6,7 +6,8 @@
   cursor: pointer;
   transition:
     background var(--transicao),
-    color var(--transicao);
+    color var(--transicao),
+    filter var(--transicao);
 }
 
 .botao:disabled {
@@ -15,12 +16,12 @@
 }
 
 .primario {
-  background: var(--cor-destaque);
-  color: var(--cor-texto);
+  background: linear-gradient(135deg, var(--cor-ciano), var(--cor-menta));
+  color: var(--cor-sobre-acento);
 }
 
 .primario:hover:not(:disabled) {
-  background: var(--cor-destaque-hover);
+  filter: brightness(1.08);
 }
 
 .discreto {
