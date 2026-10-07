@@ -16,7 +16,7 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` concluída · `[-]` cancela
 | # | Tema | Decisão | Status |
 |---|---|---|---|
 | D1 | Regime do mês | Caixa: gasto conta no mês do vencimento, renda no mês em que entra (salário do mês M entra em M+1; deslocamento aplicado no core do dashboard, T-13) | aprovada |
-| D4 | Provider de busca | SearXNG local · Tavily · Brave · busca do Ollama | pendente |
+| D4 | Provider de busca | Google Shopping via Apify, ator `damilo/google-shopping-apify` (país `br`, idioma `pt`), chamado pelo main via REST (`/v2/acts/.../runs?waitForFinish`), sem MCP nem SDK. Custo por item (US$ 0,0035); teto por cotação = 6 itens via `maxTotalChargeUsd` (US$ 0,021), configurável. Token da Apify informado em Configurações e guardado com `safeStorage` (DPAPI), nunca em arquivo de texto. O LLM confere cada oferta contra a especificação (descarta variantes, ex.: Inox ou Smart quando não pedidas) e sugere quais preços valem; ele só escolhe entre as ofertas retornadas, não altera nem cria preço. Busca orgânica do Google (`apify/google-search-scraper`) descartada: quase sem preço nos trechos. Testes de 2026-10-07: busca orgânica 13–19 s e 1 preço em 9 resultados; Shopping 3–4 s com preço e loja em todas as ofertas | aprovada |
 | D5 | Modelo padrão | `qwen3:4b`; reavaliar na T-20 contra `qwen3:8b` | aprovada |
 | D6 | Carga das tabelas de imposto | Valores vigentes, informados pelo usuário, entram como migração de dados (um ano = uma migração) | aprovada |
 | D7 | Compra à vista da wishlist | Vira parcelado de 1× na competência da compra | proposta |
@@ -240,11 +240,12 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` concluída · `[-]` cancela
 
 ### T-18 · Provider de busca
 - [ ] Concluída
-- **Objetivo:** criar a interface `SearchProvider` e a implementação escolhida em D4.
-- **Arquivos:** `src/agent/search/search-provider.ts`, `src/agent/search/<provider>.ts`, `<provider>.test.ts`
+- **Objetivo:** criar a interface `SearchProvider` e a implementação da D4 (Google Shopping via Apify, teto de 6 itens), com o token lido de `config` via `safeStorage`.
+- **Arquivos:** `src/agent/search/search-provider.ts`, `src/agent/search/apify-shopping.ts`, `apify-shopping.test.ts`, `src/agent/search/fixtures/` (respostas reais gravadas em 2026-10-07)
 - **Depende de:** D4, T-01
 - **Aceite:**
-  - Retorna só título, preço bruto, trecho e URL.
+  - Retorna só título, preço bruto, loja e URL; o preço bruto ("R$ 3.097,70 agora") vira centavos pelo parse de `core/money`.
+  - O teto de gasto vai em toda execução; sem token configurado, a UI explica como obter um.
   - Testes usam fixture gravada, sem rede.
   - O "[DEFINIR]" é removido do CLAUDE.md.
 
@@ -259,7 +260,7 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` concluída · `[-]` cancela
 
 ### T-20 · Agente: extração e agregação
 - [ ] Concluída
-- **Objetivo:** o LLM extrai (loja, preço, url); o código remove outliers (IQR), calcula mínimo, mediana e máximo e salva em `cotacoes`.
+- **Objetivo:** o LLM confere as ofertas do Shopping contra a especificação e indica quais valem (por índice, sem reescrever preço); o código remove outliers (IQR), calcula mínimo, mediana e máximo e salva em `cotacoes`.
 - **Arquivos:** `src/agent/prompts/extracao.md`, `src/agent/etapas/extracao.ts`, `src/core/cotacao/agregacao.ts` + `.test.ts`, `src/agent/cotar.ts`
 - **Depende de:** T-17, T-18, T-19
 - **Aceite:**
