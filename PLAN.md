@@ -16,7 +16,7 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` concluída · `[-]` cancela
 | # | Tema | Decisão | Status |
 |---|---|---|---|
 | D1 | Regime do mês | Caixa: gasto conta no mês do vencimento, renda no mês em que entra (salário do mês M entra em M+1; deslocamento aplicado no core do dashboard, T-13) | aprovada |
-| D4 | Provider de busca | Google Shopping via Apify, ator `damilo/google-shopping-apify` (país `br`, idioma `pt`), chamado pelo main via REST (`/v2/acts/.../runs?waitForFinish`), sem MCP nem SDK. Custo por item (US$ 0,0035); teto por cotação = 6 itens via `maxTotalChargeUsd` (US$ 0,021), configurável. Token da Apify informado em Configurações e guardado com `safeStorage` (DPAPI), nunca em arquivo de texto. O LLM confere cada oferta contra a especificação (descarta variantes, ex.: Inox ou Smart quando não pedidas) e sugere quais preços valem; ele só escolhe entre as ofertas retornadas, não altera nem cria preço. Busca orgânica do Google (`apify/google-search-scraper`) descartada: quase sem preço nos trechos. Testes de 2026-10-07: busca orgânica 13–19 s e 1 preço em 9 resultados; Shopping 3–4 s com preço e loja em todas as ofertas | aprovada |
+| D4 | Provider de busca (opção C, revista em 2026-10-08) | **Principal:** Google Shopping lido numa janela oculta do Electron (sessão própria `persist:busca-precos`, UA de Chrome, sem permissões nem downloads), de graça; o texto renderizado é lido por padrão de linhas (título, preço, loja), não por classes CSS. Captcha do Google: a janela aparece para o usuário resolver (até 2 min). **Reserva:** Google Shopping via Apify (`damilo/google-shopping-apify`, teto de 6 itens = US$ 0,021 por `maxTotalChargeUsd`), só com token configurado e se o Google falhar ou vier vazio. Token em Configurações, cifrado com `safeStorage`. Descartados: busca orgânica do Google (quase sem preço), Bing Shopping (não achou o modelo pedido; 54 de 56 ofertas de uma loja só), `requests`/BeautifulSoup (Google exige JavaScript) | aprovada |
 | D5 | Modelo padrão | `qwen3:4b`; reavaliar na T-20 contra `qwen3:8b` | aprovada |
 | D6 | Carga das tabelas de imposto | Valores vigentes, informados pelo usuário, entram como migração de dados (um ano = uma migração) | aprovada |
 | D7 | Compra à vista da wishlist | Vira parcelado de 1× na competência da compra | proposta |
@@ -46,6 +46,7 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` concluída · `[-]` cancela
 | D31 | Gráficos do dashboard (T-14) | Sankey com `recharts` 3.10.1 (stack do SPEC) carregado via `React.lazy` fora do chunk inicial; nós e ligações desenhados por componentes próprios com cores `var(--token)` e rótulo em 2 linhas; "% do líquido" só nos destinos do líquido. Projeção em barras CSS (sem biblioteca): positivas sobem, déficit desce só com contorno. Nós com a escala `--cor-grafico-1..7` (todas ≥ 3:1 sobre o card). Sem tabela de imposto, Líquido e Sobra mostram "—" e o mês fica fora da escala das barras. JS do renderer: 250 KB gzip (meta 350 KB); o recharts 3 traz `@reduxjs/toolkit` interno (não é estado do app) | aprovada; cores dos nós e das barras substituídas pela D33 |
 | D32 | Instalador (T-15) | `electron-builder` 26.15.3 (dev, aprovado pelo usuário), alvo NSIS com escolha de pasta, sem apagar `userData` ao desinstalar; `npm run build` = `electron-vite build` + `electron-builder --win`, saída em `dist/`. `npmRebuild: false` (binário do D15) e `.node` fora do asar. Ícone `build/icon.png` (512 px; o builder converte em .ico) gerado por `npx electron scripts/gerar-icone.mjs` a partir da logo (D33). O asar ainda leva as `dependencies` do renderer, que já estão no bundle; só `better-sqlite3` e `zod` são carregados em runtime pelo main | aprovada |
 | D33 | Identidade visual moderna (T-15a, pedido do usuário) | Logo = carteira (`assets/carteira.svg`) e pinheiro (`assets/pinheiro.png`, do PNG enviado, reduzido a 600 px) usados como máscara CSS e pintados com tokens; o pinheiro fica no pé do menu lateral (agora com rótulos, 232 px). Acentos `--cor-ciano/menta/ambar/coral/rosa/violeta/ceu` (≥ 4.5:1 sobre o card) atribuídos por `data-tom` (`ui/tom.ts`): cada tela, card de resumo e nó do Sankey tem um tom (substitui a escala `--cor-grafico-*` da D31). Cards com faixa no tom, chip de ícone, raio 10 px e sombra suave; botão primário em gradiente ciano→menta; brilhos radiais no fundo; conteúdo centralizado até 1200 px. `ui/Fundo`, `ui/Cubo` e `arvore-simbolo.svg` removidos. SPEC §1.6 e RF-05 atualizados | aprovada |
+| D34 | Cotação simples sem LLM (T-18a, pedido do usuário) | Oferta "bate" quando o título tem todos os termos digitados: sem acento e sem diferenciar maiúsculas, palavras de ligação ignoradas, número e unidade iguais (400L = 400 litros; 15 ≠ 150) e palavras e códigos aceitam continuação (BRM54JB aceita BRM54JBANA). Ofertas repetidas contam uma vez. Mostra **média** (pedido do usuário; a mediana com IQR fica para a T-20) e a mais barata. Sem persistência: o histórico entra com a T-17/T-21 | aprovada |
 
 ---
 
@@ -248,6 +249,16 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` concluída · `[-]` cancela
   - O teto de gasto vai em toda execução; sem token configurado, a UI explica como obter um.
   - Testes usam fixture gravada, sem rede.
   - O "[DEFINIR]" é removido do CLAUDE.md.
+
+### T-18a · Cotação simples sem LLM (pedido do usuário)
+- [x] Concluída
+- **Objetivo:** o usuário digita o produto; a busca da D4 traz as ofertas; o core filtra as que têm todos os termos (D34) e mostra a média e a loja mais barata. Adianta parte da T-18 e da T-20; a T-19 (LLM) passa a refinar a busca depois.
+- **Arquivos:** `src/shared/schemas/cotacao.ts`, `src/core/cotacao/cotacao.ts` + `.test.ts`, `src/agent/search/ofertas.ts` + `.test.ts`, `google-shopping.ts`, `apify-shopping.ts`, `buscar-ofertas.ts` + `.test.ts`, `fixtures/google-shopping-geladeira-frost-free-400-litros.txt`, `src/main/cofre.ts`, `src/main/ipc/cotacao.ts` + `.test.ts`, `src/shared/defaults.ts`, `src/shared/ipc.ts`, `src/main/index.ts`, `src/renderer/features/wishlist/` (`WishlistPage`, `ResultadoCotacao`, `useCotacao`), `src/renderer/features/config/ConfigPage.tsx`
+- **Depende de:** D4
+- **Aceite:**
+  - Cotação real pela tela (conferida em 2026-10-08: "Brastemp BRM54JB" → 52 ofertas, 2 com todos os termos, média R$ 3.590,32, mais barata Amazon R$ 3.137,30).
+  - Testes sem rede: texto real do Google e resposta real da Apify gravados em `fixtures/` (sem dados de localização).
+  - O token da Apify não aparece em texto no banco nem no repositório.
 
 ### T-19 · Agente: desambiguação e especificação
 - [ ] Concluída

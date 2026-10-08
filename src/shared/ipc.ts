@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { competenciaSchema, idSchema, vazioSchema } from './schemas/comum'
+import { cotacaoSchema, produtoBuscadoSchema, tokenApifySchema } from './schemas/cotacao'
 import { dashboardSchema } from './schemas/dashboard'
 import {
   categoriaSchema,
@@ -51,6 +52,9 @@ export const canais = {
     saida: parceladoSchema,
   },
   'dashboard:obter': { entrada: z.object({ competencia: competenciaSchema }), saida: dashboardSchema },
+  'cotacao:pesquisar': { entrada: z.object({ produto: produtoBuscadoSchema }), saida: cotacaoSchema },
+  'config:obterApify': { entrada: vazioSchema, saida: z.object({ tokenConfigurado: z.boolean() }) },
+  'config:definirTokenApify': { entrada: z.object({ token: tokenApifySchema.nullable() }), saida: vazioSchema },
 } as const
 
 export type Canais = typeof canais

@@ -17,7 +17,7 @@ Fora do escopo (não implementar sem pedido explícito): gastos variáveis do di
 - Node gerenciado por **fnm** (não assumir Node global)
 
 ## Arquitetura
-- **Main process** é dono do banco, das chamadas ao Ollama e da busca web. Nunca acessar SQLite ou rede pelo renderer.
+- **Main process** é dono do banco, das chamadas ao Ollama e da busca web (inclusive a janela oculta do Google Shopping). Nunca acessar SQLite ou rede pelo renderer.
 - **Renderer** (React) fala com o main só via IPC exposto no `preload` com `contextBridge`. `nodeIntegration: false`, `contextIsolation: true`.
 - Lógica financeira pura em `src/core/` (sem Electron, sem I/O) para ser testável.
 
@@ -44,7 +44,7 @@ src/
 - `gastos_fixos` — nome, valor, dia_vencimento, categoria, ativo
 - `parcelados` — descricao, valor_total, num_parcelas, data_primeira_parcela, origem_wishlist_id (nullable)
 - `wishlist` — item, especificacao (JSON refinado pelo agente), prioridade, prazo_desejado, status (desejado | comprado | desistiu)
-- `cotacoes` — wishlist_id, minimo, mediana, maximo, fontes (JSON: loja, url, preço), consultado_em
+- `cotacoes` — wishlist_id, minimo, media, mediana, maximo, fontes (JSON: loja, url, preço), consultado_em
 - `config` — chave/valor (modelo Ollama, taxa CDI, limite de comprometimento etc.)
 
 Ao marcar item da wishlist como comprado, perguntar se foi à vista ou parcelado e criar o registro correspondente.
@@ -53,8 +53,8 @@ Ao marcar item da wishlist como comprado, perguntar se foi à vista ou parcelado
 Fluxo em etapas, cada chamada ao LLM com **saída JSON validada** (schema via `zod`; formato `format` do Ollama):
 1. **Desambiguação** — recebe o texto livre ("geladeira") e devolve perguntas objetivas (máx. 4) sobre o que falta: capacidade, modelo, marca, novo/usado etc.
 2. **Especificação** — com as respostas, gera a especificação final + termos de busca.
-3. **Busca** — via interface `SearchProvider` (implementação: [DEFINIR]). O LLM não inventa preço: preços vêm só de resultados de busca.
-4. **Extração e agregação** — LLM extrai (loja, preço, url) dos resultados; o **código** (não o LLM) descarta outliers e calcula mínimo/mediana/máximo.
+3. **Busca** — em `src/agent/search/` (D4): Google Shopping lido numa janela oculta do Electron (captcha mostrado ao usuário quando aparecer); reserva via Apify (`damilo/google-shopping-apify`, teto de 6 itens) só com token configurado, guardado com `safeStorage`. O LLM não inventa preço: preços vêm só de resultados de busca.
+4. **Extração e agregação** — o LLM confere as ofertas contra a especificação e indica quais valem, sem alterar preço; o **código** (não o LLM) descarta outliers e calcula mínimo/média/mediana/máximo. Já existe a cotação simples sem LLM (D34): o código aceita só ofertas com todos os termos digitados e mostra a média e a mais barata.
 5. **Persistência** — salva em `cotacoes` com data.
 
 Regras do agente:
@@ -74,5 +74,4 @@ Regras do agente:
 - `npm run build` — gera instalador
 
 ## Decisões em aberto
-- Provider de busca web do agente
 - Modelo padrão final do Ollama (testar `qwen3:4b` vs `qwen3:8b`; manter `num_ctx` baixo, ~8k, para caber na VRAM)

@@ -1,0 +1,17 @@
+.bloco {
+  margin-top: var(--esp-6);
+}
+
+.resumo {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--esp-6);
+}
+
+.ofertas li {
+  grid-template-columns: 1fr auto;
+}
+
+.fonte {
+  margin-top: var(--esp-4);
+}

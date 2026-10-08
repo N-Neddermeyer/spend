@@ -9,7 +9,12 @@ import { criarRepositorioGastosFixos } from './db/repositories/gastos-fixos'
 import { criarRepositorioParcelados } from './db/repositories/parcelados'
 import { criarRepositorioImpostos } from './db/repositories/impostos'
 import { criarRepositorioRenda } from './db/repositories/renda'
+import { buscarNaApify } from '../agent/search/apify-shopping'
+import { buscarOfertas } from '../agent/search/buscar-ofertas'
+import { buscarNoGoogleShopping } from '../agent/search/google-shopping'
+import { criarCofreDoSistema, criarTokenApify } from './cofre'
 import { handlersApp } from './ipc/app'
+import { criarHandlersCotacao } from './ipc/cotacao'
 import { criarHandlersDashboard } from './ipc/dashboard'
 import { criarHandlersGastosFixos } from './ipc/gastos-fixos'
 import { criarHandlersParcelados } from './ipc/parcelados'
@@ -73,6 +78,15 @@ app
       ...criarHandlersGastosFixos(repositorios),
       ...criarHandlersParcelados(repositorios),
       ...criarHandlersDashboard(repositorios),
+      ...criarHandlersCotacao({
+        tokenApify: criarTokenApify(repositorios.config, criarCofreDoSistema()),
+        buscar: (termo, token) =>
+          buscarOfertas(termo, token, {
+            google: buscarNoGoogleShopping,
+            apify: buscarNaApify,
+            registrar: (erro) => console.error('[cotacao] falha inesperada na busca:', erro),
+          }),
+      }),
     }
     registrarHandlers(ipcMain, handlers, (url) => url.startsWith(ORIGEM_RENDERER))
     criarJanela()
