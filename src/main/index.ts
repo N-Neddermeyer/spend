@@ -12,7 +12,8 @@ import { criarRepositorioRenda } from './db/repositories/renda'
 import { buscarNaApify } from '../agent/search/apify-shopping'
 import { buscarOfertas } from '../agent/search/buscar-ofertas'
 import { buscarNoGoogleShopping } from '../agent/search/google-shopping'
-import { criarCofreDoSistema, criarTokenApify } from './cofre'
+import { criarCofreDoSistema, criarSegredo } from './cofre'
+import { criarHandlersAgente } from './ipc/agente'
 import { handlersApp } from './ipc/app'
 import { criarHandlersCotacao } from './ipc/cotacao'
 import { criarHandlersDashboard } from './ipc/dashboard'
@@ -72,14 +73,19 @@ app
       categorias: criarRepositorioCategorias(banco),
       parcelados: criarRepositorioParcelados(banco),
     }
+    const cofre = criarCofreDoSistema()
     const handlers = {
       ...handlersApp,
+      ...criarHandlersAgente({
+        config: repositorios.config,
+        chaveOllama: criarSegredo(repositorios.config, cofre, 'chaveOllamaCifrada'),
+      }),
       ...criarHandlersRenda(repositorios),
       ...criarHandlersGastosFixos(repositorios),
       ...criarHandlersParcelados(repositorios),
       ...criarHandlersDashboard(repositorios),
       ...criarHandlersCotacao({
-        tokenApify: criarTokenApify(repositorios.config, criarCofreDoSistema()),
+        tokenApify: criarSegredo(repositorios.config, cofre, 'tokenApifyCifrado'),
         buscar: (termo, token) =>
           buscarOfertas(termo, token, {
             google: buscarNoGoogleShopping,

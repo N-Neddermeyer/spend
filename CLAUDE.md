@@ -7,12 +7,12 @@ App desktop **local e pessoal** (um único usuário, só Windows/PC) para planej
 - Compras parceladas (comprometimento da renda futura)
 - Wishlist: itens que o usuário pensa em comprar, com **agente de IA local** que entende o produto e faz cotação de preço médio
 
-Fora do escopo (não implementar sem pedido explícito): gastos variáveis do dia a dia, sincronização, nuvem, login, versão mobile, investimentos.
+Fora do escopo (não implementar sem pedido explícito): gastos variáveis do dia a dia, sincronização ou armazenamento de dados na nuvem, login, versão mobile, investimentos. (O LLM na Ollama Cloud e a busca de preços são as únicas chamadas externas; nenhum dado financeiro sai do computador.)
 
 ## Stack
 - **Electron** + **React** + **TypeScript** (Vite)
 - **SQLite** via `better-sqlite3` (arquivo local em `app.getPath('userData')`)
-- **Ollama** em `http://localhost:11434` para o agente (modelo configurável; padrão `qwen3:4b`; hardware alvo: RTX 3060 notebook 6 GB)
+- **Ollama Cloud** (`https://ollama.com`, chave em Configurações) para o agente, modelo `gpt-oss:20b` (D35); URL e modelo ficam em `config`, então um Ollama local também funciona
 - Testes: **Vitest**
 - Node gerenciado por **fnm** (não assumir Node global)
 
@@ -51,8 +51,8 @@ Ao marcar item da wishlist como comprado, perguntar se foi à vista ou parcelado
 
 ## Agente de cotação
 Fluxo em etapas, cada chamada ao LLM com **saída JSON validada** (schema via `zod`; formato `format` do Ollama):
-1. **Desambiguação** — recebe o texto livre ("geladeira") e devolve perguntas objetivas (máx. 4) sobre o que falta: capacidade, modelo, marca, novo/usado etc.
-2. **Especificação** — com as respostas, gera a especificação final + termos de busca.
+1. **Desambiguação** — prompt em `src/agent/prompts/desambiguacao.md` (D36): uma pergunta curta por vez sobre o que muda o preço (marca, modelo, capacidade, voltagem, cor quando relevante); "tanto faz" pula a pergunta.
+2. **Especificação** — a resposta final da desambiguação já é a consulta de busca. Limite de 4 chamadas por cotação (3 perguntas + consulta), garantido pelo código.
 3. **Busca** — em `src/agent/search/` (D4): Google Shopping lido numa janela oculta do Electron (captcha mostrado ao usuário quando aparecer); reserva via Apify (`damilo/google-shopping-apify`, teto de 6 itens) só com token configurado, guardado com `safeStorage`. O LLM não inventa preço: preços vêm só de resultados de busca.
 4. **Extração e agregação** — o LLM confere as ofertas contra a especificação e indica quais valem, sem alterar preço; o **código** (não o LLM) descarta outliers e calcula mínimo/média/mediana/máximo. Já existe a cotação simples sem LLM (D34): o código aceita só ofertas com todos os termos digitados e mostra a média e a mais barata.
 5. **Persistência** — salva em `cotacoes` com data.
@@ -74,4 +74,4 @@ Regras do agente:
 - `npm run build` — gera instalador
 
 ## Decisões em aberto
-- Modelo padrão final do Ollama (testar `qwen3:4b` vs `qwen3:8b`; manter `num_ctx` baixo, ~8k, para caber na VRAM)
+- Nenhuma no momento

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { chaveOllamaSchema, statusAgenteSchema } from './schemas/agente'
 import { competenciaSchema, idSchema, vazioSchema } from './schemas/comum'
 import { cotacaoSchema, produtoBuscadoSchema, tokenApifySchema } from './schemas/cotacao'
 import { dashboardSchema } from './schemas/dashboard'
@@ -55,6 +56,8 @@ export const canais = {
   'cotacao:pesquisar': { entrada: z.object({ produto: produtoBuscadoSchema }), saida: cotacaoSchema },
   'config:obterApify': { entrada: vazioSchema, saida: z.object({ tokenConfigurado: z.boolean() }) },
   'config:definirTokenApify': { entrada: z.object({ token: tokenApifySchema.nullable() }), saida: vazioSchema },
+  'agente:status': { entrada: vazioSchema, saida: statusAgenteSchema },
+  'config:definirChaveOllama': { entrada: z.object({ chave: chaveOllamaSchema.nullable() }), saida: vazioSchema },
 } as const
 
 export type Canais = typeof canais

@@ -11,7 +11,7 @@ export interface Cofre {
 export function criarCofreDoSistema(): Cofre {
   return {
     cifrar(texto) {
-      if (!safeStorage.isEncryptionAvailable()) throw new ErroParaUsuario('O sistema não oferece criptografia para guardar o token.')
+      if (!safeStorage.isEncryptionAvailable()) throw new ErroParaUsuario('O sistema não oferece criptografia para guardar a chave.')
       return safeStorage.encryptString(texto).toString('base64')
     },
     decifrar(cifrado) {
@@ -20,11 +20,13 @@ export function criarCofreDoSistema(): Cofre {
   }
 }
 
-export function criarTokenApify(config: RepositorioConfig, cofre: Cofre) {
+type ConfiguracaoSecreta = 'tokenApifyCifrado' | 'chaveOllamaCifrada'
+
+export function criarSegredo(config: RepositorioConfig, cofre: Cofre, nome: ConfiguracaoSecreta) {
   return {
-    // Cifrado de outro usuário ou máquina (ex.: banco copiado) não decifra: trata como sem token.
+    // Cifrado de outro usuário ou máquina (ex.: banco copiado) não decifra: trata como ausente.
     ler(): string | null {
-      const cifrado = config.ler('tokenApifyCifrado')
+      const cifrado = config.ler(nome)
       if (!cifrado) return null
       try {
         return cofre.decifrar(cifrado)
@@ -32,10 +34,10 @@ export function criarTokenApify(config: RepositorioConfig, cofre: Cofre) {
         return null
       }
     },
-    gravar(token: string | null): void {
-      config.gravar('tokenApifyCifrado', token ? cofre.cifrar(token) : null)
+    gravar(valor: string | null): void {
+      config.gravar(nome, valor ? cofre.cifrar(valor) : null)
     },
   }
 }
 
-export type TokenApify = ReturnType<typeof criarTokenApify>
+export type Segredo = ReturnType<typeof criarSegredo>

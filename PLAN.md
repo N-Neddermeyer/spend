@@ -17,7 +17,7 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` concluída · `[-]` cancela
 |---|---|---|---|
 | D1 | Regime do mês | Caixa: gasto conta no mês do vencimento, renda no mês em que entra (salário do mês M entra em M+1; deslocamento aplicado no core do dashboard, T-13) | aprovada |
 | D4 | Provider de busca (opção C, revista em 2026-10-08) | **Principal:** Google Shopping lido numa janela oculta do Electron (sessão própria `persist:busca-precos`, UA de Chrome, sem permissões nem downloads), de graça; o texto renderizado é lido por padrão de linhas (título, preço, loja), não por classes CSS. Captcha do Google: a janela aparece para o usuário resolver (até 2 min). **Reserva:** Google Shopping via Apify (`damilo/google-shopping-apify`, teto de 6 itens = US$ 0,021 por `maxTotalChargeUsd`), só com token configurado e se o Google falhar ou vier vazio. Token em Configurações, cifrado com `safeStorage`. Descartados: busca orgânica do Google (quase sem preço), Bing Shopping (não achou o modelo pedido; 54 de 56 ofertas de uma loja só), `requests`/BeautifulSoup (Google exige JavaScript) | aprovada |
-| D5 | Modelo padrão | `qwen3:4b`; reavaliar na T-20 contra `qwen3:8b` | aprovada |
+| D5 | Modelo padrão | `qwen3:4b`; reavaliar na T-20 contra `qwen3:8b` | substituída pela D35 |
 | D6 | Carga das tabelas de imposto | Valores vigentes, informados pelo usuário, entram como migração de dados (um ano = uma migração) | aprovada |
 | D7 | Compra à vista da wishlist | Vira parcelado de 1× na competência da compra | proposta |
 | D8 | Node e Electron (T-01) | Node 20 global (sem fnm) por escolha do usuário; por isso Electron fixado na 39, última compatível, já fora da janela de suporte | aprovada |
@@ -47,6 +47,9 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` concluída · `[-]` cancela
 | D32 | Instalador (T-15) | `electron-builder` 26.15.3 (dev, aprovado pelo usuário), alvo NSIS com escolha de pasta, sem apagar `userData` ao desinstalar; `npm run build` = `electron-vite build` + `electron-builder --win`, saída em `dist/`. `npmRebuild: false` (binário do D15) e `.node` fora do asar. Ícone `build/icon.png` (512 px; o builder converte em .ico) gerado por `npx electron scripts/gerar-icone.mjs` a partir da logo (D33). O asar ainda leva as `dependencies` do renderer, que já estão no bundle; só `better-sqlite3` e `zod` são carregados em runtime pelo main | aprovada |
 | D33 | Identidade visual moderna (T-15a, pedido do usuário) | Logo = carteira (`assets/carteira.svg`) e pinheiro (`assets/pinheiro.png`, do PNG enviado, reduzido a 600 px) usados como máscara CSS e pintados com tokens; o pinheiro fica no pé do menu lateral (agora com rótulos, 232 px). Acentos `--cor-ciano/menta/ambar/coral/rosa/violeta/ceu` (≥ 4.5:1 sobre o card) atribuídos por `data-tom` (`ui/tom.ts`): cada tela, card de resumo e nó do Sankey tem um tom (substitui a escala `--cor-grafico-*` da D31). Cards com faixa no tom, chip de ícone, raio 10 px e sombra suave; botão primário em gradiente ciano→menta; brilhos radiais no fundo; conteúdo centralizado até 1200 px. `ui/Fundo`, `ui/Cubo` e `arvore-simbolo.svg` removidos. SPEC §1.6 e RF-05 atualizados | aprovada |
 | D34 | Cotação simples sem LLM (T-18a, pedido do usuário) | Oferta "bate" quando o título tem todos os termos digitados: sem acento e sem diferenciar maiúsculas, palavras de ligação ignoradas, número e unidade iguais (400L = 400 litros; 15 ≠ 150) e palavras e códigos aceitam continuação (BRM54JB aceita BRM54JBANA). Ofertas repetidas contam uma vez. Mostra **média** (pedido do usuário; a mediana com IQR fica para a T-20) e a mais barata. Sem persistência: o histórico entra com a T-17/T-21 | aprovada |
+| D35 | LLM do agente (T-16, pedido do usuário) | Ollama Cloud (`https://ollama.com`, chave em Configurações cifrada com `safeStorage`) com o modelo `gpt-oss:20b`. URL e modelo ficam em `config` (`ollamaUrl`, `ollamaModelo`), então um Ollama local volta sem mudar código. Status verificado por `/api/tags` (modelo presente na conta). Testado em 2026-10-10: 1–6 s por resposta | aprovada |
+| D36 | Fluxo de desambiguação (T-16, pedido do usuário) | Prompt do usuário em `prompts/desambiguacao.md`: uma pergunta por vez (marca, modelo, capacidade, voltagem, cor quando relevante), "tanto faz" pula, e a resposta final já é a consulta de busca; isso junta as etapas 1 e 2 do CLAUDE.md. Saída `{"s":"q","t"}` ou `{"s":"ok","q"}`. Limite de **4 chamadas por cotação** (3 perguntas + consulta) garantido pelo código: depois da 3ª pergunta, o schema da chamada só aceita a consulta final. A regra do CLAUDE.md (1 nova tentativa por JSON inválido) vale por chamada: pior caso de 8 requisições por cotação. Prompts em `prompts/desambiguacao.md` (do usuário) e `prompts/desambiguacao-limite.md` | aprovada |
+| D37 | Resposta do gpt-oss (T-16) | O `gpt-oss:20b` às vezes devolve o JSON como chamada de ferramenta (`message.tool_calls[0].function.arguments`) com `content` vazio; o cliente usa os argumentos nesse caso. Visto em 2026-10-10, em ~60% das respostas com o prompt completo | aprovada |
 
 ---
 
@@ -222,13 +225,14 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` concluída · `[-]` cancela
 ## Fase 2 — Wishlist e agente
 
 ### T-16 · Cliente Ollama
-- [ ] Concluída
-- **Objetivo:** criar o cliente com timeout, health check, modelo e `num_ctx` vindos de `config`, e saída JSON via `format` gerado do zod.
-- **Arquivos:** `src/agent/ollama.ts`, `src/agent/ollama.test.ts`, `src/shared/defaults.ts`, `src/main/ipc/agente.ts`
+- [x] Concluída
+- **Objetivo:** criar o cliente da Ollama Cloud (D35) com timeout, verificação de status, URL, modelo e chave vindos de `config`, e saída JSON via `format` gerado do zod (`num_ctx` não se aplica à nuvem). Inclui a etapa de desambiguação com o prompt do usuário e o limite de 4 chamadas (D36), adiantada da T-19.
+- **Arquivos:** `src/agent/ollama.ts` + `.test.ts`, `src/agent/prompts/desambiguacao.md`, `src/agent/etapas/desambiguacao.ts` + `.test.ts`, `src/shared/defaults.ts`, `src/shared/schemas/agente.ts`, `src/shared/ipc.ts`, `src/main/cofre.ts`, `src/main/ipc/agente.ts` + `.test.ts`, `src/main/index.ts`, `src/renderer/features/config/` (`ConfigPage`, `CartaoSegredo`)
 - **Depende de:** T-02
 - **Aceite:**
   - Com o Ollama desligado, a UI mostra uma mensagem clara.
   - JSON inválido gera 1 nova tentativa e depois erro (teste com `fetch` mockado).
+  - Conversas reais com o `gpt-oss:20b` em 2026-10-10 (geladeira, iPhone 15 128GB, pneu aro 14, notebook pra programar) terminam em no máximo 4 chamadas; o produto já específico não gera pergunta.
 
 ### T-17 · Wishlist
 - [ ] Concluída
@@ -262,7 +266,7 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` concluída · `[-]` cancela
 
 ### T-19 · Agente: desambiguação e especificação
 - [ ] Concluída
-- **Objetivo:** do texto livre, gerar no máximo 4 perguntas; com as respostas, gerar a especificação e 2–3 termos de busca. Executada pelo subagente `agente-cotacao`.
+- **Objetivo:** do texto livre, gerar no máximo 4 perguntas; com as respostas, gerar a especificação e 2–3 termos de busca. Executada pelo subagente `agente-cotacao`. Já existe `agent/etapas/desambiguacao.ts` (T-16, D36); falta o canal IPC e a tela. **A conversa e a contagem de perguntas ficam no main**, não no renderer, para o limite de 4 chamadas continuar garantido pelo código.
 - **Arquivos:** `src/agent/prompts/desambiguacao.md`, `src/agent/prompts/especificacao.md`, `src/agent/etapas/desambiguacao.ts`, `src/agent/etapas/especificacao.ts`
 - **Depende de:** T-16
 - **Aceite:**

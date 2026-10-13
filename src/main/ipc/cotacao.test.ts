@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SemOfertas } from '../../agent/search/buscar-ofertas'
-import { criarTokenApify, type Cofre } from '../cofre'
+import { criarSegredo, type Cofre } from '../cofre'
 import { abrirBanco, type Banco } from '../db/connection'
 import { migrar } from '../db/migrate'
 import { criarRepositorioConfig } from '../db/repositories/config'
@@ -29,7 +29,7 @@ beforeEach(() => {
 afterEach(() => banco.close())
 
 function criar(buscar = vi.fn(async () => ({ fonte: 'google' as const, aviso: null, ofertas }))) {
-  const tokenApify = criarTokenApify(criarRepositorioConfig(banco), cofre)
+  const tokenApify = criarSegredo(criarRepositorioConfig(banco), cofre, 'tokenApifyCifrado')
   return { handlers: criarHandlersCotacao({ tokenApify, buscar }), buscar, tokenApify }
 }
 
@@ -58,7 +58,7 @@ describe('handlers de cotação', () => {
   it('token que não decifra (banco de outra máquina) conta como ausente', () => {
     const { tokenApify } = criar()
     criarRepositorioConfig(banco).gravar('tokenApifyCifrado', 'lixo')
-    const quebrado = criarTokenApify(criarRepositorioConfig(banco), { ...cofre, decifrar: () => { throw new Error('DPAPI') } })
+    const quebrado = criarSegredo(criarRepositorioConfig(banco), { ...cofre, decifrar: () => { throw new Error('DPAPI') } }, 'tokenApifyCifrado')
     expect(quebrado.ler()).toBeNull()
     expect(tokenApify.ler()).toBe('oxil')
   })
