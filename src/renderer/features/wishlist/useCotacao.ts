@@ -2,8 +2,7 @@ import { useState } from 'react'
 import type { Cotacao } from '../../../shared/schemas/cotacao'
 import { chamar, mensagemDeErro } from '../../app/api'
 
-export function useCotacao() {
-  const [cotacao, setCotacao] = useState<Cotacao>()
+export function useCotacao(onResultado: (cotacao: Cotacao | undefined) => void) {
   const [erro, setErro] = useState<string>()
   const [pesquisando, setPesquisando] = useState(false)
 
@@ -11,14 +10,15 @@ export function useCotacao() {
     setPesquisando(true)
     setErro(undefined)
     try {
-      setCotacao(await chamar('cotacao:pesquisar', { produto }))
+      const nova = await chamar('cotacao:pesquisar', { produto })
+      onResultado(nova)
     } catch (falha) {
-      setCotacao(undefined)
+      onResultado(undefined)
       setErro(mensagemDeErro(falha))
     } finally {
       setPesquisando(false)
     }
   }
 
-  return { cotacao, erro, pesquisando, cotar }
+  return { erro, pesquisando, cotar }
 }

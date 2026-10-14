@@ -13,7 +13,10 @@ export const MAXIMO_DE_PERGUNTAS = 3
 const respostaSchema = z
   .object({ s: z.enum(['q', 'ok']), t: z.string().trim().min(1).optional(), q: z.string().trim().min(1).optional() })
   .refine((resposta) => (resposta.s === 'q' ? Boolean(resposta.t) : Boolean(resposta.q)), 'Falta a pergunta ou a consulta')
-const consultaFinalSchema = z.object({ s: z.literal('ok'), q: z.string().trim().min(1) })
+// Mesmo `format` plano das outras chamadas: com `const` (z.literal) a Ollama Cloud ficou lenta
+// (19–43 s) e devolveu HTTP 500. A exigência de "ok" fica só na validação, e uma nova pergunta
+// conta como JSON inválido (nova tentativa e depois erro).
+const consultaFinalSchema = respostaSchema.refine((resposta) => resposta.s === 'ok', 'O limite de perguntas acabou')
 
 export type Turno = { de: 'agente' | 'usuario'; texto: string }
 export type Passo = { tipo: 'pergunta'; texto: string } | { tipo: 'consulta'; texto: string }
@@ -31,7 +34,7 @@ export async function proximoPasso(cliente: ClienteOllama, conversa: Turno[]): P
   const perguntasFeitas = conversa.filter(({ de }) => de === 'agente').length
   if (perguntasFeitas >= MAXIMO_DE_PERGUNTAS) {
     const final = await cliente.conversarJson([...mensagens(conversa), { role: 'system', content: avisoDeLimite }], consultaFinalSchema)
-    return { tipo: 'consulta', texto: final.q }
+    return { tipo: 'consulta', texto: final.q ?? '' }
   }
 
   const resposta = await cliente.conversarJson(mensagens(conversa), respostaSchema)

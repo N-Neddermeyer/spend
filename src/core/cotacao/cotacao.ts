@@ -1,6 +1,7 @@
 import { VALOR_MAXIMO } from '../../shared/schemas/comum'
 import type { Oferta } from '../../shared/schemas/cotacao'
-import { dividirArredondando, parseReais, somar, type Centavos } from '../money'
+import { parseReais, type Centavos } from '../money'
+import { agregar } from './agregacao'
 
 // Primeiro valor "R$ 1.234,56" do texto. Lojas e buscadores juntam sufixos ("agora"),
 // usam espaço não separável e às vezes omitem os centavos ("R$ 3.499").
@@ -56,13 +57,18 @@ export function bateComBusca(titulo: string, termos: string[]): boolean {
 
 export interface ResumoCotacao {
   encontradas: number
+  // As que entram nas estatísticas, da mais barata para a mais cara.
   ofertas: Oferta[]
+  foraDaCurva: Oferta[]
   media: Centavos | null
+  mediana: Centavos | null
+  maximo: Centavos | null
   maisBarata: Oferta | null
+  baixaConfianca: boolean
 }
 
 // A mesma oferta aparece em mais de uma seção da página (patrocinados e lista).
-function semRepetidas(ofertas: Oferta[]): Oferta[] {
+export function semRepetidas(ofertas: Oferta[]): Oferta[] {
   const vistas = new Set<string>()
   return ofertas.filter((oferta) => {
     const chave = `${normalizar(oferta.titulo).join(' ')}|${oferta.loja.toLocaleLowerCase('pt-BR')}|${oferta.preco}`
@@ -72,17 +78,19 @@ function semRepetidas(ofertas: Oferta[]): Oferta[] {
   })
 }
 
+// `aceitas`: as que valem para a especificação (pelos termos, D34, ou conferidas pelo LLM, T-20).
+// Fora da curva (IQR) e estatísticas ficam com o core.
+export function resumirAceitas(encontradas: number, aceitas: Oferta[]): ResumoCotacao {
+  const agregado = agregar(aceitas)
+  if (!agregado)
+    return { encontradas, ofertas: [], foraDaCurva: [], media: null, mediana: null, maximo: null, maisBarata: null, baixaConfianca: true }
+  const { ofertas, foraDaCurva, media, mediana, maximo, baixaConfianca } = agregado
+  return { encontradas, ofertas, foraDaCurva, media, mediana, maximo, maisBarata: ofertas[0] ?? null, baixaConfianca }
+}
+
+// Cotação sem LLM (D34): valem as ofertas com todos os termos da busca.
 export function resumirCotacao(ofertas: Oferta[], busca: string): ResumoCotacao {
   const termos = termosDaBusca(busca)
   const unicas = semRepetidas(ofertas)
-  const batem = unicas.filter((oferta) => bateComBusca(oferta.titulo, termos)).sort((a, b) => a.preco - b.preco)
-  if (batem.length === 0) return { encontradas: unicas.length, ofertas: [], media: null, maisBarata: null }
-
-  const total = somar(...batem.map((oferta) => oferta.preco))
-  return {
-    encontradas: unicas.length,
-    ofertas: batem,
-    media: dividirArredondando(total, batem.length),
-    maisBarata: batem[0] ?? null,
-  }
+  return resumirAceitas(unicas.length, unicas.filter((oferta) => bateComBusca(oferta.titulo, termos)))
 }

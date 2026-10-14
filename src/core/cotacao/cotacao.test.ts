@@ -71,6 +71,31 @@ describe('resumirCotacao', () => {
     expect(resumo.ofertas.map(({ loja }) => loja)).toEqual(['Amazon', 'belmicro', 'Casas Bahia'])
     expect(resumo.media).toBe(351368) // (309770 + 340000 + 404333) / 3 = 351367,67
     expect(resumo.maisBarata).toMatchObject({ loja: 'Amazon', preco: 309770 })
+    expect(resumo.mediana).toBe(340000)
+    expect(resumo.maximo).toBe(404333)
+    expect(resumo.baixaConfianca).toBe(false)
+  })
+
+  it('tira do cálculo o preço fora da curva (IQR) das que batem', () => {
+    const resumo = resumirCotacao(
+      [
+        oferta('Geladeira Brastemp BRM54JB', 330000, 'A'),
+        oferta('Geladeira Brastemp BRM54JB', 335000, 'B'),
+        oferta('Geladeira Brastemp BRM54JB', 340000, 'C'),
+        oferta('Geladeira Brastemp BRM54JB', 345000, 'D'),
+        oferta('Geladeira Brastemp BRM54JB', 350000, 'F'),
+        oferta('Geladeira Brastemp BRM54JB', 360000, 'G'),
+        oferta('Geladeira Brastemp BRM54JB gaveta de legumes', 9990, 'E'),
+      ],
+      'brastemp brm54jb',
+    )
+    expect(resumo.foraDaCurva.map(({ loja }) => loja)).toEqual(['E'])
+    expect(resumo.maisBarata).toMatchObject({ loja: 'A' })
+    expect(resumo.media).toBe(343333) // 2.060.000 / 6 = 343.333,33
+  })
+
+  it('com menos de 3 preços a cotação fica com baixa confiança', () => {
+    expect(resumirCotacao([oferta('Geladeira 400L', 250000)], 'geladeira 400 litros')).toMatchObject({ media: 250000, baixaConfianca: true })
   })
 
   it('conta repetidas uma vez só', () => {
@@ -85,8 +110,12 @@ describe('resumirCotacao', () => {
       encontradas: 1,
       ofertas: [],
       media: null,
+      mediana: null,
+      maximo: null,
       maisBarata: null,
+      foraDaCurva: [],
+      baixaConfianca: true,
     })
-    expect(resumirCotacao([], 'geladeira')).toEqual({ encontradas: 0, ofertas: [], media: null, maisBarata: null })
+    expect(resumirCotacao([], 'geladeira')).toMatchObject({ encontradas: 0, ofertas: [], media: null, mediana: null })
   })
 })

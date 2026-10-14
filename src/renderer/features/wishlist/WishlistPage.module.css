@@ -1,3 +1,62 @@
+.grade {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: var(--esp-6);
+  align-items: start;
+}
+
+.coluna {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
+}
+
+.filtro {
+  max-width: var(--largura-seletor-mes);
+  margin-bottom: var(--esp-4);
+}
+
+.itens li {
+  grid-template-columns: 1fr auto;
+}
+
+.acoesLinha {
+  display: flex;
+  gap: var(--esp-1);
+}
+
+.cotacaoDoItem {
+  color: var(--cor-texto);
+}
+
+.mensagemDoItem {
+  color: var(--cor-ambar);
+}
+
+.conversa {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+}
+
+.conversa li {
+  max-width: 85%;
+  padding: var(--esp-2) var(--esp-3);
+  border-radius: var(--raio);
+}
+
+.doAssistente {
+  align-self: flex-start;
+  background: color-mix(in srgb, var(--cor-violeta) 16%, var(--cor-superficie));
+}
+
+.doUsuario {
+  align-self: flex-end;
+  background: var(--cor-superficie-2);
+}
+
 .bloco {
   margin-top: var(--esp-6);
 }

@@ -12,7 +12,8 @@ export const produtoBuscadoSchema = z
 // Oferta como chega da busca, antes de saber se bate com o que foi pedido.
 export const ofertaSchema = z.object({
   titulo: z.string().min(1),
-  loja: z.string().min(1),
+  // De onde veio o preço: oferta sem loja não vale (T-20).
+  loja: z.string().trim().min(1),
   preco: z.number().int().positive().max(VALOR_MAXIMO),
   url: z.url().nullable(),
 })
@@ -25,10 +26,19 @@ export const cotacaoSchema = z.object({
   // Por que a reserva foi usada (ex.: captcha não resolvido); null quando o Google respondeu.
   aviso: z.string().nullable(),
   encontradas: z.number().int().nonnegative(),
-  // Só as que contêm todos os termos buscados, da mais barata para a mais cara.
+  // As que valem para a busca (todos os termos, D34, ou conferidas pelo assistente, T-20),
+  // sem as fora da curva, da mais barata para a mais cara.
   ofertas: z.array(ofertaSchema),
+  // Valiam, mas o preço ficou fora da curva (IQR) e não entrou nas estatísticas.
+  foraDaCurva: z.array(ofertaSchema),
   media: z.number().int().positive().nullable(),
+  mediana: z.number().int().positive().nullable(),
+  maximo: z.number().int().positive().nullable(),
   maisBarata: ofertaSchema.nullable(),
+  // Menos de 3 preços nas estatísticas.
+  baixaConfianca: z.boolean(),
+  // Modelo que conferiu as ofertas; null quando valeu o filtro por termos (D34).
+  modelo: z.string().min(1).nullable(),
 })
 
 export const tokenApifySchema = z

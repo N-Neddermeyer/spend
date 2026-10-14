@@ -1,14 +1,6 @@
 import { z } from 'zod'
 import { precoDoTexto } from '../../core/cotacao/cotacao'
-import type { FonteDeOfertas, Oferta } from '../../shared/schemas/cotacao'
-
-// Erro previsto da busca, com mensagem em português para o usuário; os demais viram mensagem genérica.
-export class ErroDeBusca extends Error {}
-
-export interface ResultadoDaBusca {
-  fonte: FonteDeOfertas
-  ofertas: Oferta[]
-}
+import type { Oferta } from '../../shared/schemas/cotacao'
 
 // Linha que é só o preço de uma oferta: "R$ 2.659,05" ou "R$ 3.998,99 agora" (sem filtros como "Abaixo de R$ 2.500").
 const LINHA_DE_PRECO = /^R\$\s*[\d.]+(,\d{2})?(\s+agora)?$/u
@@ -39,7 +31,7 @@ export function ofertasDoTextoGoogle(texto: string, urlDaBusca: string | null): 
 const itemApifySchema = z.object({
   title: z.string().min(1),
   price: z.string(),
-  source: z.string().min(1),
+  source: z.string().trim().min(1),
   link: z.url().nullish(),
 })
 

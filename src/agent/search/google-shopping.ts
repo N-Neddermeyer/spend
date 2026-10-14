@@ -1,5 +1,6 @@
 import { BrowserWindow, session, type Session } from 'electron'
-import { ErroDeBusca, ofertasDoTextoGoogle } from './ofertas'
+import { ofertasDoTextoGoogle } from './ofertas'
+import { ErroDeBusca, type SearchProvider } from './search-provider'
 
 // Sessão própria e persistente: cookies (e a liberação de um captcha resolvido) valem para as
 // próximas buscas e não se misturam com a janela do app.
@@ -120,7 +121,7 @@ async function textoComPrecos(janela: BrowserWindow): Promise<string> {
   return texto
 }
 
-export async function buscarNoGoogleShopping(termo: string) {
+async function buscarNoGoogleShopping(termo: string) {
   const janela = criarJanela()
   try {
     // Na primeira busca da sessão, passar pela página inicial reduz a chance de captcha.
@@ -135,8 +136,11 @@ export async function buscarNoGoogleShopping(termo: string) {
       await resolverCaptcha(janela)
       janela.hide()
     }
-    return { fonte: 'google' as const, ofertas: ofertasDoTextoGoogle(await textoComPrecos(janela), url) }
+    return ofertasDoTextoGoogle(await textoComPrecos(janela), url)
   } finally {
     if (!janela.isDestroyed()) janela.destroy()
   }
 }
+
+// Fonte principal (D4): de graça, captcha resolvido pelo usuário quando aparecer.
+export const googleShopping: SearchProvider = { fonte: 'google', buscar: buscarNoGoogleShopping }

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { ClienteOllama } from '../ollama'
+import prompt from '../prompts/desambiguacao.md?raw'
 import { MAXIMO_DE_PERGUNTAS, proximoPasso, type Turno } from './desambiguacao'
 
 function clienteQueResponde(...respostas: unknown[]) {
@@ -19,7 +20,8 @@ describe('proximoPasso', () => {
     await expect(proximoPasso(cliente, conversaCom(0))).resolves.toEqual({ tipo: 'pergunta', texto: 'Qual a marca?' })
     const [mensagens] = conversarJson.mock.calls[0] ?? []
     expect(mensagens).toEqual([
-      { role: 'system', content: expect.stringContaining('You help users quote products for price search') },
+      // O texto do prompt muda com os ajustes; o teste só confere que é o do arquivo versionado.
+      { role: 'system', content: prompt },
       { role: 'user', content: 'geladeira' },
     ])
   })

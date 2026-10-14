@@ -1,5 +1,11 @@
 import { z } from 'zod'
-import { chaveOllamaSchema, statusAgenteSchema } from './schemas/agente'
+import {
+  chaveOllamaSchema,
+  conversaIdSchema,
+  passoAgenteSchema,
+  respostaAgenteSchema,
+  statusAgenteSchema,
+} from './schemas/agente'
 import { competenciaSchema, idSchema, vazioSchema } from './schemas/comum'
 import { cotacaoSchema, produtoBuscadoSchema, tokenApifySchema } from './schemas/cotacao'
 import { dashboardSchema } from './schemas/dashboard'
@@ -11,6 +17,13 @@ import {
 } from './schemas/gastos-fixos'
 import { novoParceladoSchema, parceladoNoMesSchema, parceladoSchema } from './schemas/parcelados'
 import { dependentesSchema, detalheRendaSchema, novaRendaSchema, rendaSchema } from './schemas/renda'
+import {
+  cotacaoSalvaSchema,
+  itemComCotacaoSchema,
+  itemWishlistSchema,
+  novoItemWishlistSchema,
+  statusWishlistSchema,
+} from './schemas/wishlist'
 
 export const canais = {
   'app:ping': {
@@ -56,7 +69,28 @@ export const canais = {
   'cotacao:pesquisar': { entrada: z.object({ produto: produtoBuscadoSchema }), saida: cotacaoSchema },
   'config:obterApify': { entrada: vazioSchema, saida: z.object({ tokenConfigurado: z.boolean() }) },
   'config:definirTokenApify': { entrada: z.object({ token: tokenApifySchema.nullable() }), saida: vazioSchema },
+  'wishlist:listar': {
+    entrada: z.object({ status: statusWishlistSchema.nullable() }),
+    saida: z.array(itemComCotacaoSchema),
+  },
+  'wishlist:salvar': {
+    entrada: novoItemWishlistSchema.omit({ especificacao: true }).extend({ id: idSchema.optional() }),
+    saida: itemWishlistSchema,
+  },
+  'wishlist:excluir': { entrada: z.object({ id: idSchema }), saida: vazioSchema },
+  'wishlist:cotar': {
+    entrada: z.object({ id: idSchema }),
+    saida: z.object({ cotacao: cotacaoSchema, salva: cotacaoSalvaSchema.nullable() }),
+  },
   'agente:status': { entrada: vazioSchema, saida: statusAgenteSchema },
+  'agente:iniciar': {
+    entrada: z.object({ wishlistId: idSchema }),
+    saida: z.object({ conversaId: conversaIdSchema, passo: passoAgenteSchema }),
+  },
+  'agente:responder': {
+    entrada: z.object({ conversaId: conversaIdSchema, resposta: respostaAgenteSchema }),
+    saida: z.object({ passo: passoAgenteSchema }),
+  },
   'config:definirChaveOllama': { entrada: z.object({ chave: chaveOllamaSchema.nullable() }), saida: vazioSchema },
 } as const
 

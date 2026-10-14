@@ -1,5 +1,6 @@
 import { z } from 'zod'
-import { ErroDeBusca, ofertasDaApify } from './ofertas'
+import { ofertasDaApify } from './ofertas'
+import { ErroDeBusca, type SearchProvider } from './search-provider'
 
 const ATOR = 'damilo~google-shopping-apify'
 const API = 'https://api.apify.com/v2'
@@ -36,7 +37,7 @@ async function requisitar(buscar: Buscar, url: string, opcoes: RequestInit, etap
   }
 }
 
-export async function buscarNaApify(termo: string, token: string, buscar: Buscar = fetch) {
+async function buscarNaApify(termo: string, token: string, buscar: Buscar = fetch) {
   const cabecalhos = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }
   const entrada = { query: termo, country: 'br', language: 'pt', num: '10', max_pages: 1, date_range: 'anytime' }
 
@@ -53,5 +54,10 @@ export async function buscarNaApify(termo: string, token: string, buscar: Buscar
   if (execucao.status !== 'SUCCEEDED') throw new FalhaNaApify(`A busca na Apify terminou como ${execucao.status}.`)
 
   const itens = await requisitar(buscar, `${API}/datasets/${execucao.defaultDatasetId}/items`, { headers: cabecalhos }, 'ler os resultados')
-  return { fonte: 'apify' as const, ofertas: ofertasDaApify(itens) }
+  return ofertasDaApify(itens)
+}
+
+// Reserva (D4): só existe com token configurado.
+export function criarApifyShopping(token: string, buscar: Buscar = fetch): SearchProvider {
+  return { fonte: 'apify', buscar: (termo) => buscarNaApify(termo, token, buscar) }
 }

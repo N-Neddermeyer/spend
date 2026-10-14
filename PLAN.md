@@ -17,7 +17,7 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` concluída · `[-]` cancela
 |---|---|---|---|
 | D1 | Regime do mês | Caixa: gasto conta no mês do vencimento, renda no mês em que entra (salário do mês M entra em M+1; deslocamento aplicado no core do dashboard, T-13) | aprovada |
 | D4 | Provider de busca (opção C, revista em 2026-10-08) | **Principal:** Google Shopping lido numa janela oculta do Electron (sessão própria `persist:busca-precos`, UA de Chrome, sem permissões nem downloads), de graça; o texto renderizado é lido por padrão de linhas (título, preço, loja), não por classes CSS. Captcha do Google: a janela aparece para o usuário resolver (até 2 min). **Reserva:** Google Shopping via Apify (`damilo/google-shopping-apify`, teto de 6 itens = US$ 0,021 por `maxTotalChargeUsd`), só com token configurado e se o Google falhar ou vier vazio. Token em Configurações, cifrado com `safeStorage`. Descartados: busca orgânica do Google (quase sem preço), Bing Shopping (não achou o modelo pedido; 54 de 56 ofertas de uma loja só), `requests`/BeautifulSoup (Google exige JavaScript) | aprovada |
-| D5 | Modelo padrão | `qwen3:4b`; reavaliar na T-20 contra `qwen3:8b` | substituída pela D35 |
+| D5 | Modelo padrão | `qwen3:4b`; reavaliar na T-20 contra `qwen3:8b` | substituída pela D35 (a T-20 mede o `gpt-oss:20b` nos 3 casos) |
 | D6 | Carga das tabelas de imposto | Valores vigentes, informados pelo usuário, entram como migração de dados (um ano = uma migração) | aprovada |
 | D7 | Compra à vista da wishlist | Vira parcelado de 1× na competência da compra | proposta |
 | D8 | Node e Electron (T-01) | Node 20 global (sem fnm) por escolha do usuário; por isso Electron fixado na 39, última compatível, já fora da janela de suporte | aprovada |
@@ -50,6 +50,8 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` concluída · `[-]` cancela
 | D35 | LLM do agente (T-16, pedido do usuário) | Ollama Cloud (`https://ollama.com`, chave em Configurações cifrada com `safeStorage`) com o modelo `gpt-oss:20b`. URL e modelo ficam em `config` (`ollamaUrl`, `ollamaModelo`), então um Ollama local volta sem mudar código. Status verificado por `/api/tags` (modelo presente na conta). Testado em 2026-10-10: 1–6 s por resposta | aprovada |
 | D36 | Fluxo de desambiguação (T-16, pedido do usuário) | Prompt do usuário em `prompts/desambiguacao.md`: uma pergunta por vez (marca, modelo, capacidade, voltagem, cor quando relevante), "tanto faz" pula, e a resposta final já é a consulta de busca; isso junta as etapas 1 e 2 do CLAUDE.md. Saída `{"s":"q","t"}` ou `{"s":"ok","q"}`. Limite de **4 chamadas por cotação** (3 perguntas + consulta) garantido pelo código: depois da 3ª pergunta, o schema da chamada só aceita a consulta final. A regra do CLAUDE.md (1 nova tentativa por JSON inválido) vale por chamada: pior caso de 8 requisições por cotação. Prompts em `prompts/desambiguacao.md` (do usuário) e `prompts/desambiguacao-limite.md` | aprovada |
 | D37 | Resposta do gpt-oss (T-16) | O `gpt-oss:20b` às vezes devolve o JSON como chamada de ferramenta (`message.tool_calls[0].function.arguments`) com `content` vazio; o cliente usa os argumentos nesse caso. Visto em 2026-10-10, em ~60% das respostas com o prompt completo | aprovada |
+| D38 | Wishlist (T-17) | Prioridade `alta`/`media`/`baixa`; prazo desejado é um mês (`YYYY-MM`) opcional; `criado_em` em data local. "Comprado" só pelo fluxo de compra (T-22, CLAUDE.md): edição aceita só desejado/desistiu e item comprado não é editável. Lista: desejados primeiro, depois prioridade, prazo mais próximo e nome; filtro por status (padrão: desejados). `especificacao` = `{ consulta }` (preenchida pelo agente na T-19; a edição mantém a gravada); só itens desejados são cotados; cotar um item usa a consulta, senão o nome. Cada cotação com oferta compatível vira linha em `cotacoes` (consulta, fonte, mínimo, média, mediana, máximo, ofertas em `fontes` validadas com zod na leitura, data e hora UTC); excluir o item apaga o histórico (`ON DELETE CASCADE`). Mediana com quantidade par = média dos dois do meio, arredondada (D20). Cotação rápida avulsa (sem salvar) continua na tela; lógica comum em `main/cotador.ts` | aprovada |
+| D39 | Conferência e agregação (T-20) | A cotação **do item** passa as ofertas (sem repetidas, até 40, na ordem da busca, com título e loja, sem preço) ao LLM com o prompt `prompts/extracao.md`; ele devolve só os índices que valem (`{"v":[...]}`), e índice fora da lista conta como JSON inválido; "encontradas" passa a ser o número de ofertas conferidas. Se o Ollama falhar (ou não houver chave), vale o filtro por termos (D34) e a tela avisa. A cotação rápida continua só com o filtro por termos. Nos dois casos o core tira os preços fora da curva pela regra de Tukey (fora de Q1 − 1,5·IQR e Q3 + 1,5·IQR, quartis pelas medianas das metades, calculados em dobro para os limites serem exatos em inteiros, só com 4 preços ou mais) e calcula mínimo, média, mediana e máximo. Menos de 3 preços = "baixa confiança". "Fonte" de um preço é a loja: oferta com loja vazia ou em branco é descartada na leitura. A cotação guarda o modelo que conferiu (null no filtro por termos) e a consulta usada (migração 008). O fluxo fica em `src/main/cotador.ts` (existente desde a T-18a), não em `src/agent/cotar.ts` | proposta |
 
 ---
 
@@ -235,18 +237,18 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` concluída · `[-]` cancela
   - Conversas reais com o `gpt-oss:20b` em 2026-10-10 (geladeira, iPhone 15 128GB, pneu aro 14, notebook pra programar) terminam em no máximo 4 chamadas; o produto já específico não gera pergunta.
 
 ### T-17 · Wishlist
-- [ ] Concluída
+- [x] Concluída
 - **Objetivo:** criar o CRUD da wishlist (prioridade, prazo, status) e a tabela `cotacoes`.
-- **Arquivos:** `src/shared/schemas/wishlist.ts`, `migrations/007_wishlist_cotacoes.sql`, `src/main/db/repositories/wishlist.ts`, `src/main/ipc/wishlist.ts`, `src/renderer/features/wishlist/WishlistPage.tsx`
+- **Arquivos:** `src/shared/schemas/wishlist.ts`, `migrations/007_wishlist_cotacoes.sql`, `src/main/db/repositories/wishlist.ts` + `.test.ts`, `src/main/ipc/wishlist.ts` + `.test.ts`, `src/main/cotador.ts`, `src/core/cotacao/cotacao.ts` (mediana e máximo), `src/renderer/features/wishlist/` (`WishlistPage`, `ItemWishlistForm`, `CotacaoRapida`, `useWishlist`, `rotulos`, `textos`)
 - **Depende de:** T-08
 - **Aceite:**
   - Funciona com o Ollama desligado; é possível filtrar por status.
   - `especificacao` e `fontes` são validados com zod na leitura.
 
 ### T-18 · Provider de busca
-- [ ] Concluída
+- [x] Concluída
 - **Objetivo:** criar a interface `SearchProvider` e a implementação da D4 (Google Shopping via Apify, teto de 6 itens), com o token lido de `config` via `safeStorage`.
-- **Arquivos:** `src/agent/search/search-provider.ts`, `src/agent/search/apify-shopping.ts`, `apify-shopping.test.ts`, `src/agent/search/fixtures/` (respostas reais gravadas em 2026-10-07)
+- **Arquivos:** `src/agent/search/search-provider.ts` (contrato `SearchProvider`, `ErroDeBusca`), `google-shopping.ts` (`googleShopping`), `apify-shopping.ts` (`criarApifyShopping`), `buscar-ofertas.ts` (principal + reserva) + `.test.ts`, `ofertas.ts` + `.test.ts`, `src/agent/search/fixtures/` (respostas reais gravadas em 2026-10-07 e 2026-10-08). A maior parte veio da T-18a; aqui só a formalização do contrato.
 - **Depende de:** D4, T-01
 - **Aceite:**
   - Retorna só título, preço bruto, loja e URL; o preço bruto ("R$ 3.097,70 agora") vira centavos pelo parse de `core/money`.
@@ -265,22 +267,33 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` concluída · `[-]` cancela
   - O token da Apify não aparece em texto no banco nem no repositório.
 
 ### T-19 · Agente: desambiguação e especificação
-- [ ] Concluída
-- **Objetivo:** do texto livre, gerar no máximo 4 perguntas; com as respostas, gerar a especificação e 2–3 termos de busca. Executada pelo subagente `agente-cotacao`. Já existe `agent/etapas/desambiguacao.ts` (T-16, D36); falta o canal IPC e a tela. **A conversa e a contagem de perguntas ficam no main**, não no renderer, para o limite de 4 chamadas continuar garantido pelo código.
-- **Arquivos:** `src/agent/prompts/desambiguacao.md`, `src/agent/prompts/especificacao.md`, `src/agent/etapas/desambiguacao.ts`, `src/agent/etapas/especificacao.ts`
-- **Depende de:** T-16
+- [x] Concluída
+- **Objetivo:** conversa com o assistente para refinar um item da wishlist: até 3 perguntas, uma por vez, com o prompt do usuário (D36); a busca final vira a `especificacao` do item e a cotação roda com ela. A conversa e a contagem de perguntas ficam no main. Etapas 1 e 2 do CLAUDE.md juntas: a resposta final já é a consulta (sem `especificacao.md` separado).
+- **Arquivos:** `src/agent/conversas.ts` + `.test.ts` (subagente `agente-cotacao`), `src/agent/etapas/desambiguacao.ts` (schema plano também na chamada final), `src/main/ipc/conversa.ts` + `.test.ts`, `src/main/db/repositories/wishlist.ts` (`definirEspecificacao`), `src/shared/schemas/agente.ts`, `src/shared/ipc.ts` (`agente:iniciar`, `agente:responder`), `src/main/index.ts`, `src/renderer/features/wishlist/` (`useAssistente`, `AssistenteCotacao`, botão "Refinar" na `WishlistPage`)
+- **Depende de:** T-16, T-17
 - **Aceite:**
-  - Um produto já específico ("iPhone 15 128GB") gera 0 perguntas.
-  - Saídas reais para "geladeira", "notebook pra programar" e "pneu aro 14" registradas.
+  - Um produto já específico ("iPhone 15 128GB") gera 0 perguntas: atendido na maioria das rodadas; às vezes o modelo pergunta a cor (o prompt pede "color if relevant").
+  - Saídas reais com `gpt-oss:20b` (2026-10-14, 1–7 s por passo):
 
+    | Produto | Respostas dadas | Perguntas | Consulta final |
+    |---|---|---|---|
+    | iPhone 15 128GB | — | 0 (numa rodada: cor) | Apple iPhone 15 128GB |
+    | geladeira | Brastemp / 400 litros / 220V | 2 ou 3 (marca, modelo, voltagem) | geladeira Brastemp 400 litros 220V |
+    | notebook pra programar | Lenovo / 16GB RAM / tanto faz | 3 (marca, RAM ou tela, processador ou tela) | Notebook Lenovo 16GB RAM |
+    | pneu aro 14 | tanto faz / 175/70 / tanto faz | 1 ou 2 | pneu aro 14 175/70 (ou só "pneu aro 14") |
+  - Com 3 perguntas feitas, a 4ª chamada sai a consulta (1,6 s). Antes, com `const` no `format`, levava 19–43 s e deu HTTP 500 duas vezes.
+  - Erro do Ollama no meio da conversa não perde nem duplica a resposta (nem na tela, onde o campo só é limpo se deu certo); resposta dupla ao mesmo tempo é recusada; cancelar descarta respostas atrasadas; a busca só é gravada se o item continua desejado.
+  - Fluxo completo pela tela em 2026-10-14 (app real, via DevTools): geladeira → Brastemp / 400 litros / 220V → busca `geladeira Brastemp 400 litros 220V` → cotação salva (média R$ 3.696,07, a partir de R$ 3.632,22 no Pontofrio).
+  - Prompt ajustado a pedido do usuário (v3, 2026-10-14, subagente `agente-cotacao`, 9 rodadas reais por caso): ordem marca → spec principal → voltagem (só eletrodomésticos), não pergunta modelo nem cor, aproveita resposta fora de ordem. Antes × depois: perguntas repetidas e cor em produto específico zeradas; consulta com todas as specs informadas subiu (ex.: geladeira 0/3 → 6/9, notebook 2/3 → 9/9); erros 5/24 → 1/72. Piorou: pneu aro 14 só pede a medida (175/70) em 2/9 rodadas (antes 3/3); voltagem às vezes fica de fora.
 ### T-20 · Agente: extração e agregação
-- [ ] Concluída
+- [x] Concluída
 - **Objetivo:** o LLM confere as ofertas do Shopping contra a especificação e indica quais valem (por índice, sem reescrever preço); o código remove outliers (IQR), calcula mínimo, mediana e máximo e salva em `cotacoes`.
-- **Arquivos:** `src/agent/prompts/extracao.md`, `src/agent/etapas/extracao.ts`, `src/core/cotacao/agregacao.ts` + `.test.ts`, `src/agent/cotar.ts`
+- **Arquivos:** `src/agent/prompts/extracao.md`, `src/agent/etapas/extracao.ts` + `.test.ts`, `src/core/cotacao/agregacao.ts` + `.test.ts`, `src/core/cotacao/cotacao.ts`, `src/main/cotador.ts` + `.test.ts` (no lugar de `src/agent/cotar.ts`, D39), `src/main/db/migrations/008_cotacoes_modelo_confianca.sql`, `src/main/db/repositories/wishlist.ts`, `src/main/ipc/wishlist.ts`, `src/shared/schemas/cotacao.ts`, `src/shared/schemas/wishlist.ts`, `src/main/index.ts`, `src/renderer/features/wishlist/` (`ResultadoCotacao`, `WishlistPage`, `textos`)
 - **Depende de:** T-17, T-18, T-19
 - **Aceite:**
   - Preço sem fonte é descartado; com menos de 3 preços, a cotação fica marcada como "baixa confiança".
   - A cotação guarda o modelo e os termos usados; D5 fica reavaliada com os mesmos 3 casos.
+  - Prompt medido com o `gpt-oss:20b` real (2026-10-14, subagente `agente-cotacao`, 5 rodadas por caso e versão, ~170 chamadas): "geladeira frost free 400 litros" (40 ofertas do Google), "geladeira Brastemp BRM54JB" (Apify, 5 e 40 ofertas) e "iPhone 15 128GB" (40 ofertas do Google, com usados, kits e outras capacidades). Versão gravada (v3, lista sem preço): precisão 100% nos 4; recall 100% em três e 70% no BRM54JB de 5 ofertas (às vezes recusa uma oferta sem o código no título). Mediana de 9–18 s por chamada; 0 JSON inválido; 1 timeout de 60 s (só com preço na lista). O prompt inicial recusava o modelo com sufixo (BRM54JB × BRM54JBBNA: recall 0–20%). Com o preço na lista o modelo deslocou índices e aceitou 256GB, então a lista vai sem preço. Isso cobre a reavaliação da D5.
 
 ### T-21 · Cotação na tela e histórico
 - [ ] Concluída

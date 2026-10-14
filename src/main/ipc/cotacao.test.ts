@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SemOfertas } from '../../agent/search/buscar-ofertas'
 import { criarSegredo, type Cofre } from '../cofre'
+import { criarCotador } from '../cotador'
 import { abrirBanco, type Banco } from '../db/connection'
 import { migrar } from '../db/migrate'
 import { criarRepositorioConfig } from '../db/repositories/config'
@@ -30,14 +31,18 @@ afterEach(() => banco.close())
 
 function criar(buscar = vi.fn(async () => ({ fonte: 'google' as const, aviso: null, ofertas }))) {
   const tokenApify = criarSegredo(criarRepositorioConfig(banco), cofre, 'tokenApifyCifrado')
-  return { handlers: criarHandlersCotacao({ tokenApify, buscar }), buscar, tokenApify }
+  // A cotação rápida (D34) não usa o assistente.
+  const cliente = vi.fn(() => {
+    throw new Error('a cotação rápida não deveria chamar o assistente')
+  })
+  return { handlers: criarHandlersCotacao({ tokenApify, cotar: criarCotador({ tokenApify, buscar, cliente }) }), buscar, tokenApify }
 }
 
 describe('handlers de cotação', () => {
   it('resume as ofertas que batem com o produto', async () => {
     const { handlers } = criar()
     const cotacao = await handlers['cotacao:pesquisar']({ produto: 'Brastemp BRM54JB' })
-    expect(cotacao).toMatchObject({ produto: 'Brastemp BRM54JB', fonte: 'google', aviso: null, encontradas: 3, media: 357052 })
+    expect(cotacao).toMatchObject({ produto: 'Brastemp BRM54JB', fonte: 'google', aviso: null, encontradas: 3, media: 357052, modelo: null })
     expect(cotacao.maisBarata).toMatchObject({ loja: 'Amazon', preco: 309770 })
   })
 

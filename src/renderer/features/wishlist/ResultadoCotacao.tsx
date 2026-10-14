@@ -4,6 +4,7 @@ import { Card } from '../../ui/Card'
 import layout from '../../ui/layout.module.css'
 import { Aviso } from '../../ui/Mensagem'
 import { Money } from '../../ui/Money'
+import { BAIXA_CONFIANCA, foraDaCurva, semOfertasCompativeis } from './textos'
 import estilos from './WishlistPage.module.css'
 
 const NOME_DA_FONTE: Record<Cotacao['fonte'], string> = {
@@ -12,17 +13,16 @@ const NOME_DA_FONTE: Record<Cotacao['fonte'], string> = {
 }
 
 export function ResultadoCotacao({ cotacao }: { cotacao: Cotacao }) {
-  const { produto, ofertas, encontradas, media, maisBarata } = cotacao
+  const { produto, ofertas, encontradas, media, maisBarata, modelo } = cotacao
   const origem = `Fonte: ${NOME_DA_FONTE[cotacao.fonte]}.${cotacao.aviso ? ` ${cotacao.aviso}` : ''}`
+  const criterio = modelo ? `conferidas pelo assistente (${modelo}) para “${produto}”` : `com todos os termos de “${produto}”`
 
   if (!media || !maisBarata)
     return (
       <div className={estilos.bloco}>
         <Card titulo={`Cotação de “${produto}”`}>
           <Aviso>
-            {encontradas === 0
-              ? 'Nenhuma oferta encontrada.'
-              : `Nenhuma das ${encontradas} ofertas encontradas tem todos os termos buscados. Tente um nome mais curto ou sem detalhes.`}
+            {semOfertasCompativeis(encontradas, modelo !== null)}
           </Aviso>
           <span className={layout.nota}>{origem}</span>
         </Card>
@@ -37,9 +37,10 @@ export function ResultadoCotacao({ cotacao }: { cotacao: Cotacao }) {
             <Money centavos={media} />
           </p>
           <span className={layout.nota}>
-            média de {ofertas.length} {ofertas.length === 1 ? 'oferta' : 'ofertas'} com todos os termos de “{produto}”
-            ({encontradas} encontradas)
+            média de {ofertas.length} {ofertas.length === 1 ? 'oferta' : 'ofertas'} {criterio} ({encontradas} encontradas)
+            {cotacao.foraDaCurva.length > 0 && `; ${foraDaCurva(cotacao.foraDaCurva.length)}`}
           </span>
+          {cotacao.baixaConfianca && <Aviso>Cotação com {BAIXA_CONFIANCA}.</Aviso>}
         </Card>
         <Card titulo="Mais barata" tom="menta" icone={Tag}>
           <p className={layout.total}>

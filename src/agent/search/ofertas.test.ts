@@ -57,5 +57,7 @@ describe('ofertasDaApify (resposta real gravada em 2026-10-07)', () => {
   it('ignora itens fora do formato ou sem preço', () => {
     expect(ofertasDaApify({ erro: 'x' })).toEqual([])
     expect(ofertasDaApify([{ title: 'Sem preço', price: 'Indisponível', source: 'Loja' }, { title: 'x' }])).toEqual([])
+    // Preço sem fonte (loja em branco) não vale (T-20).
+    expect(ofertasDaApify([{ title: 'Geladeira', price: 'R$ 3.499,00', source: '   ' }])).toEqual([])
   })
 })
