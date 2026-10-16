@@ -18,7 +18,8 @@ interface Conversa {
 }
 
 // Conversa de desambiguação (D36) com o assistente; quem guarda o histórico e o limite é o main.
-export function useAssistente(aoDefinirBusca: (item: ItemWishlist) => void) {
+// `aoDefinirBusca` recebe o item e a busca definida (o item em mãos ainda tem a especificação antiga).
+export function useAssistente(aoDefinirBusca: (item: ItemWishlist, consulta: string) => void) {
   const [conversa, setConversa] = useState<Conversa>()
   const [aguardando, setAguardando] = useState(false)
   const [erro, setErro] = useState<string>()
@@ -33,7 +34,7 @@ export function useAssistente(aoDefinirBusca: (item: ItemWishlist) => void) {
       return
     }
     setConversa({ ...base, turnos, pergunta: null, consulta: passo.texto })
-    aoDefinirBusca(base.item)
+    aoDefinirBusca(base.item, passo.texto)
   }
 
   // Devolve se deu certo; num erro a mensagem aparece e quem chamou mantém o que o usuário digitou.

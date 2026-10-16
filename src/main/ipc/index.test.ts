@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { canais } from '../../shared/ipc'
+import { CANAL_PROGRESSO } from '../../shared/progresso'
 import { ErroParaUsuario } from '../erros'
 import { criarDespachante, registrarHandlers, type Handlers } from './index'
 
@@ -69,6 +70,7 @@ describe('despachante IPC', () => {
 
 describe('registrarHandlers', () => {
   const ORIGEM = 'file:///C:/spend/out/renderer/index.html'
+  const janela = (fechada = false) => ({ isDestroyed: () => fechada, send: vi.fn() })
 
   function registrar() {
     const ipcMain = { handle: vi.fn() }
@@ -84,7 +86,27 @@ describe('registrarHandlers', () => {
 
   it('repassa a entrada da origem permitida ao despachante', async () => {
     const { callback } = registrar()
-    expect(await callback({ senderFrame: { url: ORIGEM } }, { mensagem: 'oi' })).toMatchObject({ ok: true })
+    expect(await callback({ senderFrame: { url: ORIGEM }, sender: janela() }, { mensagem: 'oi' })).toMatchObject({ ok: true })
+  })
+
+  it('o progresso volta só para a janela que chamou, e não para uma já fechada', async () => {
+    const ipcMain = { handle: vi.fn() }
+    const comProgresso: Handlers = {
+      ...handlers,
+      'app:ping': ({ mensagem }, contexto) => {
+        contexto?.avisarProgresso('buscando')
+        return { resposta: mensagem, recebidoEm: 'agora' }
+      },
+    }
+    registrarHandlers(ipcMain, comProgresso, (url) => url.startsWith(ORIGEM))
+    const [, callback] = ipcMain.handle.mock.calls[0] as [string, (evento: unknown, entrada: unknown) => Promise<unknown>]
+    const aberta = janela()
+    await callback({ senderFrame: { url: ORIGEM }, sender: aberta }, { mensagem: 'oi' })
+    expect(aberta.send).toHaveBeenCalledWith(CANAL_PROGRESSO, 'buscando')
+
+    const fechada = janela(true)
+    await expect(callback({ senderFrame: { url: ORIGEM }, sender: fechada }, { mensagem: 'oi' })).resolves.toMatchObject({ ok: true })
+    expect(fechada.send).not.toHaveBeenCalled()
   })
 
   it('recusa mensagem de outra origem ou sem frame', async () => {

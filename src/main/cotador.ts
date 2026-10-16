@@ -2,6 +2,7 @@ import { conferirOfertas, MAXIMO_DE_CANDIDATAS } from '../agent/etapas/extracao'
 import { ErroOllama, type ClienteOllama } from '../agent/ollama'
 import { SemOfertas, type ResultadoComAviso } from '../agent/search/buscar-ofertas'
 import { resumirAceitas, resumirCotacao, semRepetidas } from '../core/cotacao/cotacao'
+import type { EtapaDaCotacao } from '../shared/progresso'
 import type { Cotacao } from '../shared/schemas/cotacao'
 import type { NovaCotacaoSalva } from '../shared/schemas/wishlist'
 import type { Segredo } from './cofre'
@@ -17,6 +18,8 @@ export interface DependenciasDoCotador {
 export interface OpcoesDeCotacao {
   // O assistente confere as ofertas contra a busca (T-20); sem isso, vale o filtro por termos (D34).
   conferir?: boolean
+  // Etapas para a tela (T-21): a busca pode parar no captcha e a conferência leva de 9 a 18 s.
+  aoAvancar?: (etapa: EtapaDaCotacao) => void
 }
 
 function juntarAvisos(...avisos: (string | null)[]): string | null {
@@ -26,8 +29,9 @@ function juntarAvisos(...avisos: (string | null)[]): string | null {
 // Busca (D4) + conferência pelo LLM (T-20) + estatísticas do core. A cotação rápida usa só o
 // filtro por termos; a do item, a conferência, voltando ao filtro se o Ollama falhar.
 export function criarCotador({ tokenApify, buscar, cliente }: DependenciasDoCotador) {
-  return async function cotar(produto: string, { conferir = false }: OpcoesDeCotacao = {}): Promise<Cotacao> {
+  return async function cotar(produto: string, { conferir = false, aoAvancar }: OpcoesDeCotacao = {}): Promise<Cotacao> {
     let busca: ResultadoComAviso
+    aoAvancar?.('buscando')
     try {
       busca = await buscar(produto, tokenApify.ler())
     } catch (erro) {
@@ -41,8 +45,11 @@ export function criarCotador({ tokenApify, buscar, cliente }: DependenciasDoCota
     const candidatas = semRepetidas(ofertas).slice(0, MAXIMO_DE_CANDIDATAS)
     try {
       const assistente = cliente()
+      if (candidatas.length > 0) aoAvancar?.('conferindo')
       const aceitas = await conferirOfertas(assistente, produto, candidatas)
-      return { produto, fonte, aviso, modelo: assistente.modelo, ...resumirAceitas(candidatas.length, aceitas) }
+      // Sem ofertas o modelo nem é chamado: a cotação não diz que ele conferiu.
+      const modelo = candidatas.length > 0 ? assistente.modelo : null
+      return { produto, fonte, aviso, modelo, ...resumirAceitas(candidatas.length, aceitas) }
     } catch (erro) {
       if (!(erro instanceof ErroOllama)) throw erro
       const semAssistente = `Assistente indisponível: ${erro.message} Valeram as ofertas com todos os termos.`

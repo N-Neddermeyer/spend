@@ -76,13 +76,13 @@ describe('handlers da wishlist', () => {
     const { handlers, cotar } = criar()
     const { id } = await handlers['wishlist:salvar'](novo('Geladeira'))
     const { cotacao, salva } = await handlers['wishlist:cotar']({ id })
-    expect(cotar).toHaveBeenCalledWith('Geladeira', { conferir: true })
+    expect(cotar).toHaveBeenCalledWith('Geladeira', expect.objectContaining({ conferir: true }))
     expect(cotacao.media).toBe(359032)
     expect(salva).toMatchObject({ wishlistId: id, consulta: 'Geladeira', fonte: 'google', minimo: 313730 })
 
     wishlist.editar(id, { item: 'Geladeira', especificacao: { consulta: 'Brastemp BRM54JB' } })
     await handlers['wishlist:cotar']({ id })
-    expect(cotar).toHaveBeenLastCalledWith('Brastemp BRM54JB', { conferir: true })
+    expect(cotar).toHaveBeenLastCalledWith('Brastemp BRM54JB', expect.objectContaining({ conferir: true }))
     expect(wishlist.cotacoesDoItem(id)).toHaveLength(2)
   })
 
@@ -117,6 +117,46 @@ describe('handlers da wishlist', () => {
     const { id } = await handlers['wishlist:salvar'](novo('Bicicleta', { status: 'desistiu' }))
     await expect(handlers['wishlist:cotar']({ id })).rejects.toThrow(new ErroParaUsuario('Só itens desejados podem ser cotados.'))
     expect(cotar).not.toHaveBeenCalled()
+  })
+
+  it('repassa o progresso da cotação para a janela que pediu', async () => {
+    const cotar = vi.fn(async (produto: string, opcoes?: { aoAvancar?: (etapa: 'buscando' | 'conferindo') => void }) => {
+      opcoes?.aoAvancar?.('buscando')
+      opcoes?.aoAvancar?.('conferindo')
+      return cotacaoComOfertas(produto)
+    })
+    const { handlers } = criar(cotar)
+    const { id } = await handlers['wishlist:salvar'](novo('Geladeira'))
+    const avisarProgresso = vi.fn()
+    await handlers['wishlist:cotar']({ id }, { avisarProgresso })
+    expect(avisarProgresso.mock.calls).toEqual([['buscando'], ['conferindo'], ['salvando']])
+  })
+
+  it('item que deixou de ser desejado durante a cotação não ganha histórico', async () => {
+    const { handlers } = criar(
+      vi.fn(async (produto: string) => {
+        banco.prepare(`UPDATE wishlist SET status = 'desistiu'`).run()
+        return cotacaoComOfertas(produto)
+      }),
+    )
+    const { id } = await handlers['wishlist:salvar'](novo('Geladeira'))
+    await expect(handlers['wishlist:cotar']({ id })).rejects.toThrow(
+      new ErroParaUsuario('O item mudou de situação durante a cotação; ela não foi gravada.'),
+    )
+    expect(wishlist.cotacoesDoItem(id)).toEqual([])
+  })
+
+  it('histórico do item: da cotação mais recente para a mais antiga', async () => {
+    let agora = new Date('2026-10-10T10:00:00.000Z')
+    wishlist = criarRepositorioWishlist(banco, () => agora)
+    const { handlers } = criar()
+    const { id } = await handlers['wishlist:salvar'](novo('Geladeira'))
+    await handlers['wishlist:cotar']({ id })
+    agora = new Date('2026-10-16T09:00:00.000Z')
+    await handlers['wishlist:cotar']({ id })
+    const historico = await handlers['wishlist:historico']({ id })
+    expect(historico.map(({ consultadoEm }) => consultadoEm)).toEqual(['2026-10-16T09:00:00.000Z', '2026-10-10T10:00:00.000Z'])
+    expect(() => handlers['wishlist:historico']({ id: 999 })).toThrow(/não encontrado/)
   })
 
   it('exclui o item', async () => {

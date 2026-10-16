@@ -1,9 +1,9 @@
 import { cotacaoParaSalvar, type Cotador } from '../cotador'
 import type { RepositorioWishlist } from '../db/repositories/wishlist'
 import { ErroParaUsuario } from '../erros'
-import type { Handlers } from './index'
+import { SEM_PROGRESSO, type Handlers } from './index'
 
-type CanaisWishlist = 'wishlist:listar' | 'wishlist:salvar' | 'wishlist:excluir' | 'wishlist:cotar'
+type CanaisWishlist = 'wishlist:listar' | 'wishlist:salvar' | 'wishlist:excluir' | 'wishlist:cotar' | 'wishlist:historico'
 
 interface Dependencias {
   wishlist: RepositorioWishlist
@@ -28,14 +28,22 @@ export function criarHandlersWishlist({ wishlist, cotar }: Dependencias): Pick<H
       wishlist.excluir(id)
       return {}
     },
-    'wishlist:cotar': async ({ id }) => {
+    'wishlist:cotar': async ({ id }, { avisarProgresso } = SEM_PROGRESSO) => {
       const item = wishlist.obter(id)
       // Histórico de preço só interessa enquanto o item é desejado.
       if (item.status !== 'desejado') throw new ErroParaUsuario('Só itens desejados podem ser cotados.')
       // O assistente confere as ofertas contra a especificação (T-20).
-      const cotacao = await cotar(item.especificacao?.consulta ?? item.item, { conferir: true })
+      const cotacao = await cotar(item.especificacao?.consulta ?? item.item, { conferir: true, aoAvancar: avisarProgresso })
       const paraSalvar = cotacaoParaSalvar(cotacao)
+      if (paraSalvar) avisarProgresso('salvando')
+      // O item pode ter mudado durante a busca (até ~1 min): só entra no histórico se ainda é desejado.
+      if (paraSalvar && wishlist.obter(id).status !== 'desejado')
+        throw new ErroParaUsuario('O item mudou de situação durante a cotação; ela não foi gravada.')
       return { cotacao, salva: paraSalvar ? wishlist.registrarCotacao(id, paraSalvar) : null }
+    },
+    'wishlist:historico': ({ id }) => {
+      wishlist.obter(id)
+      return wishlist.cotacoesDoItem(id)
     },
   }
 }

@@ -1,5 +1,5 @@
 import { Search } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { PRODUTO_MAXIMO, PRODUTO_MINIMO, type Cotacao } from '../../../shared/schemas/cotacao'
 import { Button } from '../../ui/Button'
 import { Card } from '../../ui/Card'
@@ -10,14 +10,23 @@ import { AVISO_DE_CAPTCHA } from './textos'
 import { useCotacao } from './useCotacao'
 
 // Cotação avulsa, sem guardar: o resultado aparece abaixo da página (ResultadoCotacao).
-export function CotacaoRapida({ onResultado }: { onResultado: (cotacao: Cotacao | undefined) => void }) {
+interface Props {
+  onResultado: (cotacao: Cotacao | undefined) => void
+  // Uma busca por vez na janela oculta do Google, e um resultado por vez na tela.
+  bloqueado: boolean
+  onPesquisando: (pesquisando: boolean) => void
+}
+
+export function CotacaoRapida({ onResultado, bloqueado, onPesquisando }: Props) {
   const [produto, setProduto] = useState('')
   const { erro, pesquisando, cotar } = useCotacao(onResultado)
   const valido = produto.trim().length >= PRODUTO_MINIMO
 
+  useEffect(() => onPesquisando(pesquisando), [pesquisando, onPesquisando])
+
   function enviar(evento: FormEvent) {
     evento.preventDefault()
-    if (valido && !pesquisando) void cotar(produto.trim())
+    if (valido && !pesquisando && !bloqueado) void cotar(produto.trim())
   }
 
   return (
@@ -31,7 +40,7 @@ export function CotacaoRapida({ onResultado }: { onResultado: (cotacao: Cotacao 
           onChange={(evento) => setProduto(evento.target.value)}
         />
         <div className={layout.acoes}>
-          <Button type="submit" disabled={!valido || pesquisando}>
+          <Button type="submit" disabled={!valido || pesquisando || bloqueado}>
             {pesquisando ? 'Pesquisando…' : 'Cotar'}
           </Button>
         </div>

@@ -8,6 +8,7 @@ import {
 } from './schemas/agente'
 import { competenciaSchema, idSchema, vazioSchema } from './schemas/comum'
 import { cotacaoSchema, produtoBuscadoSchema, tokenApifySchema } from './schemas/cotacao'
+import type { EtapaDaCotacao } from './progresso'
 import { dashboardSchema } from './schemas/dashboard'
 import {
   categoriaSchema,
@@ -82,6 +83,8 @@ export const canais = {
     entrada: z.object({ id: idSchema }),
     saida: z.object({ cotacao: cotacaoSchema, salva: cotacaoSalvaSchema.nullable() }),
   },
+  // Histórico de cotações do item, da mais recente para a mais antiga (RF-09).
+  'wishlist:historico': { entrada: z.object({ id: idSchema }), saida: z.array(cotacaoSalvaSchema) },
   'agente:status': { entrada: vazioSchema, saida: statusAgenteSchema },
   'agente:iniciar': {
     entrada: z.object({ wishlistId: idSchema }),
@@ -104,4 +107,6 @@ export type Resultado<T> = { ok: true; dados: T } | { ok: false; erro: string }
 
 export interface ApiSpend {
   invocar<C extends NomeCanal>(canal: C, entrada: Entrada<C>): Promise<Resultado<Saida<C>>>
+  // Etapas da cotação do item em andamento (T-21); devolve a função que para de ouvir.
+  aoProgresso(ouvinte: (etapa: EtapaDaCotacao) => void): () => void
 }

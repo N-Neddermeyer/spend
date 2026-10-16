@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { app, BrowserWindow, dialog, ipcMain } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { abrirBanco, fazerBackup } from './db/connection'
 import { haMigracoesPendentes, migrar, versaoDoBanco } from './db/migrate'
 import { criarRepositorioCategorias } from './db/repositories/categorias'
@@ -16,6 +16,7 @@ import { buscarOfertas } from '../agent/search/buscar-ofertas'
 import { googleShopping } from '../agent/search/google-shopping'
 import { criarCofreDoSistema, criarSegredo } from './cofre'
 import { criarCotador } from './cotador'
+import { linkExterno } from './links'
 import { clienteOllamaAtual, criarHandlersAgente } from './ipc/agente'
 import { criarHandlersConversa } from './ipc/conversa'
 import { handlersApp } from './ipc/app'
@@ -52,7 +53,12 @@ function criarJanela(): void {
   })
 
   janela.once('ready-to-show', () => janela.show())
-  janela.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  // Link com target=_blank (fontes da cotação) abre no navegador do sistema; nenhuma janela nova no app.
+  janela.webContents.setWindowOpenHandler(({ url }) => {
+    const link = linkExterno(url)
+    if (link) shell.openExternal(link).catch((erro: unknown) => console.error('[links] não abriu no navegador:', erro))
+    return { action: 'deny' }
+  })
   janela.webContents.on('will-navigate', (evento) => evento.preventDefault())
 
   const carregamento = DEV_SERVER ? janela.loadURL(DEV_SERVER) : janela.loadFile(ARQUIVO_RENDERER)

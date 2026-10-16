@@ -11,13 +11,15 @@ import estilos from './WishlistPage.module.css'
 
 const MAXIMO_RESPOSTA = 120
 
-export function AssistenteCotacao({ assistente }: { assistente: Assistente }) {
+// `bloqueado`: outra cotação em andamento; a última resposta dispara a cotação deste item.
+export function AssistenteCotacao({ assistente, bloqueado }: { assistente: Assistente; bloqueado: boolean }) {
   const [resposta, setResposta] = useState('')
   const { conversa, aguardando, erro } = assistente
   if (!conversa) return null
+  const ocupado = aguardando || bloqueado
 
   function enviar(texto: string) {
-    if (!texto.trim() || aguardando) return
+    if (!texto.trim() || ocupado) return
     void assistente.responder(texto.trim()).then((deuCerto) => deuCerto && setResposta(''))
   }
 
@@ -53,10 +55,10 @@ export function AssistenteCotacao({ assistente }: { assistente: Assistente }) {
               onChange={(evento) => setResposta(evento.target.value)}
             />
             <div className={layout.acoes}>
-              <Button type="submit" disabled={!resposta.trim() || aguardando}>
+              <Button type="submit" disabled={!resposta.trim() || ocupado}>
                 Responder
               </Button>
-              <Button variante="discreto" disabled={aguardando} onClick={() => enviar(TANTO_FAZ)}>
+              <Button variante="discreto" disabled={ocupado} onClick={() => enviar(TANTO_FAZ)}>
                 Tanto faz
               </Button>
             </div>

@@ -51,6 +51,18 @@ describe('cotador', () => {
     expect(cotacao.encontradas).toBe(MAXIMO_DE_CANDIDATAS)
   })
 
+  it('sem ofertas, o assistente não é chamado e a cotação não diz que ele conferiu', async () => {
+    const cliente = clienteQueResponde(async () => ({ v: [] }))
+    const aoAvancar = vi.fn()
+    const cotacao = await criarCotador({ tokenApify, buscar: async () => ({ fonte: 'apify', aviso: null, ofertas: [] }), cliente: () => cliente })(
+      'geladeira',
+      { conferir: true, aoAvancar },
+    )
+    expect(cotacao).toMatchObject({ encontradas: 0, modelo: null, media: null })
+    expect(cliente.conversarJson).not.toHaveBeenCalled()
+    expect(aoAvancar.mock.calls).toEqual([['buscando']])
+  })
+
   it('se o assistente falha, volta ao filtro por termos e avisa', async () => {
     const cliente = clienteQueResponde(async () => Promise.reject(new ErroOllama('O Ollama não respondeu a tempo.')))
     const cotacao = await criarCotador({ tokenApify, buscar, cliente: () => cliente })('geladeira Brastemp 400 litros', { conferir: true })
