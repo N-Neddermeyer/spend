@@ -19,5 +19,7 @@ export function useWishlist() {
     excluir: (id: number) => alterar(chamar('wishlist:excluir', { id })),
     // A cotação entra no histórico do item; recarregar mostra a nova "última cotação".
     cotar: (id: number) => alterar(chamar('wishlist:cotar', { id })),
+    // O item sai dos desejados e vira parcelado (T-22).
+    comprar: (compra: Entrada<'wishlist:comprar'>) => alterar(chamar('wishlist:comprar', compra)),
   }
 }

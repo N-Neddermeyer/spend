@@ -1,16 +1,20 @@
 import { cotacaoParaSalvar, type Cotador } from '../cotador'
+import type { RepositorioParcelados } from '../db/repositories/parcelados'
 import type { RepositorioWishlist } from '../db/repositories/wishlist'
 import { ErroParaUsuario } from '../erros'
 import { SEM_PROGRESSO, type Handlers } from './index'
 
-type CanaisWishlist = 'wishlist:listar' | 'wishlist:salvar' | 'wishlist:excluir' | 'wishlist:cotar' | 'wishlist:historico'
+type CanaisWishlist = 'wishlist:listar' | 'wishlist:salvar' | 'wishlist:excluir' | 'wishlist:cotar' | 'wishlist:historico' | 'wishlist:comprar'
 
 interface Dependencias {
   wishlist: RepositorioWishlist
+  parcelados: RepositorioParcelados
   cotar: Cotador
+  // Roda tudo numa transação do banco (desfaz tudo se algo lançar erro).
+  transacao: <T>(fazer: () => T) => T
 }
 
-export function criarHandlersWishlist({ wishlist, cotar }: Dependencias): Pick<Handlers, CanaisWishlist> {
+export function criarHandlersWishlist({ wishlist, parcelados, cotar, transacao }: Dependencias): Pick<Handlers, CanaisWishlist> {
   return {
     'wishlist:listar': ({ status }) => {
       const ultimas = wishlist.ultimasCotacoes()
@@ -45,5 +49,12 @@ export function criarHandlersWishlist({ wishlist, cotar }: Dependencias): Pick<H
       wishlist.obter(id)
       return wishlist.cotacoesDoItem(id)
     },
+    // O item comprado vira parcelado (CLAUDE.md); à vista chega como 1× (D7).
+    'wishlist:comprar': ({ id, ...pagamento }) =>
+      transacao(() => {
+        const item = wishlist.marcarComprado(id)
+        const parcelado = parcelados.criar({ descricao: item.item, ...pagamento, origemWishlistId: id, quitadoEm: null })
+        return { item, parcelado }
+      }),
   }
 }

@@ -19,6 +19,7 @@ import {
 import { novoParceladoSchema, parceladoNoMesSchema, parceladoSchema } from './schemas/parcelados'
 import { dependentesSchema, detalheRendaSchema, novaRendaSchema, rendaSchema } from './schemas/renda'
 import {
+  compraSchema,
   cotacaoSalvaSchema,
   itemComCotacaoSchema,
   itemWishlistSchema,
@@ -85,6 +86,8 @@ export const canais = {
   },
   // Histórico de cotações do item, da mais recente para a mais antiga (RF-09).
   'wishlist:historico': { entrada: z.object({ id: idSchema }), saida: z.array(cotacaoSalvaSchema) },
+  // Comprado: status e parcelado gravados juntos (T-22).
+  'wishlist:comprar': { entrada: compraSchema, saida: z.object({ item: itemWishlistSchema, parcelado: parceladoSchema }) },
   'agente:status': { entrada: vazioSchema, saida: statusAgenteSchema },
   'agente:iniciar': {
     entrada: z.object({ wishlistId: idSchema }),

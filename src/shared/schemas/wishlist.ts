@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { competenciaSchema, idSchema, VALOR_MAXIMO } from './comum'
 import { fonteDeOfertasSchema, ofertaSchema, produtoBuscadoSchema } from './cotacao'
+import { PARCELA_MINIMA, PARCELAS_MAXIMAS, parcelasCabemNoValor } from './parcelados'
 
 export const PRIORIDADES = ['alta', 'media', 'baixa'] as const
 export const STATUS_WISHLIST = ['desejado', 'comprado', 'desistiu'] as const
@@ -65,6 +66,16 @@ export const itemComCotacaoSchema = z.object({
   ultimaCotacao: cotacaoSalvaSchema.nullable(),
 })
 
+// Compra de um item (T-22): vira parcelado com a descrição do item; à vista = 1× na data da compra (D7).
+export const compraSchema = z
+  .object({
+    id: idSchema,
+    valorTotal: z.number().int().positive().max(VALOR_MAXIMO),
+    numParcelas: z.number().int().min(1).max(PARCELAS_MAXIMAS),
+    dataPrimeiraParcela: z.iso.date(),
+  })
+  .refine(parcelasCabemNoValor, PARCELA_MINIMA)
+
 export type Especificacao = z.infer<typeof especificacaoSchema>
 export type Prioridade = z.infer<typeof prioridadeSchema>
 export type StatusWishlist = z.infer<typeof statusWishlistSchema>
@@ -73,3 +84,4 @@ export type ItemWishlist = z.infer<typeof itemWishlistSchema>
 export type NovaCotacaoSalva = z.infer<typeof novaCotacaoSalvaSchema>
 export type CotacaoSalva = z.infer<typeof cotacaoSalvaSchema>
 export type ItemComCotacao = z.infer<typeof itemComCotacaoSchema>
+export type Compra = z.infer<typeof compraSchema>

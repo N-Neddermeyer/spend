@@ -92,6 +92,10 @@ export function criarRepositorioWishlist(banco: Banco, agora: () => Date = () =>
      WHERE id = ? RETURNING ${COLUNAS_ITEM}`,
   )
   const apagar = banco.prepare<[number]>('DELETE FROM wishlist WHERE id = ?')
+  // Só um item desejado vira comprado (D38); a condição no UPDATE evita comprar duas vezes.
+  const marcarComprado = banco.prepare<[number], LinhaItem>(
+    `UPDATE wishlist SET status = 'comprado' WHERE id = ? AND status = 'desejado' RETURNING ${COLUNAS_ITEM}`,
+  )
   const gravarEspecificacao = banco.prepare<[string | null, number], LinhaItem>(
     `UPDATE wishlist SET especificacao = ? WHERE id = ? RETURNING ${COLUNAS_ITEM}`,
   )
@@ -149,6 +153,14 @@ export function criarRepositorioWishlist(banco: Banco, agora: () => Date = () =>
 
     excluir(id: number): void {
       apagar.run(id)
+    },
+
+    // Parte do fluxo de compra (T-22), que cria o parcelado na mesma transação.
+    marcarComprado(id: number): ItemWishlist {
+      const linha = marcarComprado.get(id)
+      if (linha) return paraItem(linha)
+      encontrado(selecionarUm.get(id))
+      throw new ErroParaUsuario('Só itens desejados podem ser marcados como comprados.')
     },
 
     // Só o agente (T-19) define a especificação; a edição pelo formulário mantém a gravada.

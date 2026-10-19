@@ -1,6 +1,7 @@
 import { ShoppingBag } from 'lucide-react'
 import { useState } from 'react'
 import { formatarCompetencia } from '../../../core/competencia'
+import type { Entrada } from '../../../shared/ipc'
 import type { Cotacao } from '../../../shared/schemas/cotacao'
 import { STATUS_WISHLIST, type ItemComCotacao, type ItemWishlist, type StatusWishlist } from '../../../shared/schemas/wishlist'
 import { mensagemDeErro } from '../../app/api'
@@ -17,6 +18,7 @@ import { CotacaoFlow } from './CotacaoFlow'
 import { CotacaoRapida } from './CotacaoRapida'
 import { HistoricoCotacoes } from './HistoricoCotacoes'
 import { ItemWishlistForm } from './ItemWishlistForm'
+import { MarcarCompradoDialog } from './MarcarCompradoDialog'
 import { ResultadoCotacao } from './ResultadoCotacao'
 import { ROTULO_PRIORIDADE, ROTULO_STATUS } from './rotulos'
 import { BAIXA_CONFIANCA } from './textos'
@@ -56,6 +58,8 @@ export default function WishlistPage() {
   // Resultado na parte de baixo: o da última cotação, rápida ou do item.
   const [resultado, setResultado] = useState<Cotacao>()
   const [historicoDe, setHistoricoDe] = useState<number>()
+  const [comprandoId, setComprandoId] = useState<number>()
+  const [comprado, setComprado] = useState<string>()
   const [cotacaoRapidaEmAndamento, setCotacaoRapidaEmAndamento] = useState(false)
   const cotacaoDoItem = useCotacaoDoItem(wishlist.cotar, setResultado)
   // Busca definida pelo assistente: cota o item na hora com ela.
@@ -63,6 +67,7 @@ export default function WishlistPage() {
   // Uma cotação por vez: a busca usa uma única janela oculta do Google e o resultado é um só.
   const ocupado = cotacaoDoItem.emAndamento || assistente.aguardando || cotacaoRapidaEmAndamento
   const itemDoHistorico = wishlist.itens.find(({ item }) => item.id === historicoDe)
+  const itemComprando = wishlist.itens.find(({ item }) => item.id === comprandoId && item.status === 'desejado')
 
   function cotar(item: ItemWishlist) {
     setResultado(undefined)
@@ -77,6 +82,13 @@ export default function WishlistPage() {
     } catch (falha) {
       setErroLista(mensagemDeErro(falha))
     }
+  }
+
+  async function comprar(compra: Entrada<'wishlist:comprar'>) {
+    const { item, parcelado } = await wishlist.comprar(compra)
+    setComprandoId(undefined)
+    const comoEntrou = parcelado.numParcelas === 1 ? 'entrou nos parcelados como 1× (à vista)' : `entrou nos parcelados em ${parcelado.numParcelas}×`
+    setComprado(`“${item.item}” ${comoEntrou} e saiu dos desejados.`)
   }
 
   function filtrar(valor: string) {
@@ -102,6 +114,7 @@ export default function WishlistPage() {
               </Select>
             </div>
             <MensagemErro texto={erroLista} />
+            {comprado && <Aviso>{comprado}</Aviso>}
             {wishlist.carregado && wishlist.itens.length === 0 ? (
               <Aviso>Nenhum item aqui. Adicione o que você pensa em comprar.</Aviso>
             ) : (
@@ -121,6 +134,15 @@ export default function WishlistPage() {
                           </Button>
                           <Button variante="discreto" disabled={ocupado} onClick={() => void cotar(item)}>
                             {cotacaoDoItem.emAndamento && cotacaoDoItem.fluxo?.item.id === item.id ? 'Cotando…' : 'Cotar'}
+                          </Button>
+                          <Button
+                            variante="discreto"
+                            onClick={() => {
+                              setComprado(undefined)
+                              setComprandoId(item.id)
+                            }}
+                          >
+                            Comprei
                           </Button>
                         </>
                       )}
@@ -152,8 +174,16 @@ export default function WishlistPage() {
           {resultado && <ResultadoCotacao cotacao={resultado} />}
         </div>
 
-        {/* Direita: assistente e cadastros. */}
+        {/* Direita: compra, assistente e cadastros. */}
         <div className={estilos.coluna}>
+          {itemComprando && (
+            <MarcarCompradoDialog
+              key={itemComprando.item.id}
+              item={itemComprando}
+              onComprar={comprar}
+              onCancelar={() => setComprandoId(undefined)}
+            />
+          )}
           <AssistenteCotacao assistente={assistente} bloqueado={cotacaoDoItem.emAndamento || cotacaoRapidaEmAndamento} />
           <Card titulo={editando ? `Editar “${editando.item}”` : 'Novo item'}>
             <ItemWishlistForm

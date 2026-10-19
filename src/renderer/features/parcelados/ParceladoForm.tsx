@@ -1,29 +1,18 @@
 import { useState, type FormEvent } from 'react'
-import { dividir, formatarParaEdicao, parseReais } from '../../../core/money'
+import { formatarParaEdicao, parseReais } from '../../../core/money'
 import type { Entrada } from '../../../shared/ipc'
-import type { Parcelado } from '../../../shared/schemas/parcelados'
+import { PARCELAS_MAXIMAS, type Parcelado } from '../../../shared/schemas/parcelados'
 import { mensagemDeErro } from '../../app/api'
 import { Button } from '../../ui/Button'
 import { Input } from '../../ui/Input'
 import { MensagemErro } from '../../ui/Mensagem'
-import { Money } from '../../ui/Money'
 import layout from '../../ui/layout.module.css'
+import { PreviaDasParcelas } from './PreviaDasParcelas'
 
 interface ParceladoFormProps {
   parcelado?: Parcelado
   onSalvar: (parcelado: Entrada<'parcelados:salvar'>) => Promise<unknown>
   onCancelar?: () => void
-}
-
-function previaDasParcelas(valor: string, parcelas: string): number[] | null {
-  try {
-    const quantidade = Number(parcelas)
-    const centavos = parseReais(valor)
-    if (!Number.isInteger(quantidade) || quantidade < 1 || centavos < quantidade) return null
-    return dividir(centavos, quantidade)
-  } catch {
-    return null
-  }
 }
 
 // Um único formulário: sem `parcelado` cria, com `parcelado` edita (use `key` para reiniciar).
@@ -34,7 +23,6 @@ export function ParceladoForm({ parcelado, onSalvar, onCancelar }: ParceladoForm
   const [primeiraParcela, setPrimeiraParcela] = useState(parcelado?.dataPrimeiraParcela ?? '')
   const [erroValor, setErroValor] = useState<string>()
   const [erro, setErro] = useState<string>()
-  const previa = previaDasParcelas(valor, parcelas)
 
   async function salvar(evento: FormEvent) {
     evento.preventDefault()
@@ -90,7 +78,7 @@ export function ParceladoForm({ parcelado, onSalvar, onCancelar }: ParceladoForm
           rotulo="Parcelas"
           type="number"
           min={1}
-          max={120}
+          max={PARCELAS_MAXIMAS}
           value={parcelas}
           onChange={(evento) => setParcelas(evento.target.value)}
           required
@@ -103,17 +91,7 @@ export function ParceladoForm({ parcelado, onSalvar, onCancelar }: ParceladoForm
         onChange={(evento) => setPrimeiraParcela(evento.target.value)}
         required
       />
-      {previa && (
-        <p className={layout.nota}>
-          {previa.length}× de <Money centavos={previa.at(-1) ?? 0} />
-          {previa[0] !== previa.at(-1) && (
-            <>
-              {' '}
-              (1ª de <Money centavos={previa[0] ?? 0} />)
-            </>
-          )}
-        </p>
-      )}
+      <PreviaDasParcelas valor={valor} parcelas={parcelas} />
       {parcelado?.quitadoEm && <p className={layout.nota}>Quitado; a quitação é mantida ao salvar.</p>}
       <MensagemErro texto={erro} />
       <div className={layout.acoes}>

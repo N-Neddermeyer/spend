@@ -12,6 +12,12 @@ export function quitacaoAntesDaPrimeiraParcela(dataPrimeiraParcela: string, quit
   return quitadoEm !== null && quitadoEm < competenciaDaPrimeiraParcela(dataPrimeiraParcela)
 }
 
+// Cada parcela vale ao menos R$ 0,01: usada pelo parcelado e pela compra da wishlist (T-22).
+export const PARCELA_MINIMA = { message: 'Cada parcela precisa valer ao menos R$ 0,01', path: ['numParcelas'] }
+export function parcelasCabemNoValor({ valorTotal, numParcelas }: { valorTotal: number; numParcelas: number }): boolean {
+  return valorTotal >= numParcelas
+}
+
 export const novoParceladoSchema = z
   .object({
     descricao: z.string().trim().min(1).max(80),
@@ -22,10 +28,7 @@ export const novoParceladoSchema = z
     // Quitação antecipada (D27): competência em que o saldo restante foi pago de uma vez.
     quitadoEm: competenciaSchema.nullable().default(null),
   })
-  .refine((parcelado) => parcelado.valorTotal >= parcelado.numParcelas, {
-    message: 'Cada parcela precisa valer ao menos R$ 0,01',
-    path: ['numParcelas'],
-  })
+  .refine(parcelasCabemNoValor, PARCELA_MINIMA)
   .refine((parcelado) => !quitacaoAntesDaPrimeiraParcela(parcelado.dataPrimeiraParcela, parcelado.quitadoEm), {
     message: 'A quitação não pode ser antes da primeira parcela',
     path: ['quitadoEm'],
