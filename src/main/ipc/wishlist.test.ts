@@ -183,6 +183,7 @@ describe('handlers da wishlist', () => {
       config: criarRepositorioConfig(banco),
       gastosFixos: criarRepositorioGastosFixos(banco),
       parcelados,
+      transacao: <T>(fazer: () => T): T => banco.transaction(fazer)(),
     })
     const { resumo, projecao } = await dashboard['dashboard:obter']({ competencia: '2026-11' })
     expect(resumo.parcelas).toBe(35900)

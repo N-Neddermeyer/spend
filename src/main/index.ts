@@ -110,7 +110,7 @@ app
       ...criarHandlersRenda(repositorios),
       ...criarHandlersGastosFixos(repositorios),
       ...criarHandlersParcelados(repositorios),
-      ...criarHandlersDashboard(repositorios),
+      ...criarHandlersDashboard({ ...repositorios, transacao: (fazer) => banco.transaction(fazer)() }),
       ...criarHandlersCotacao({ tokenApify, cotar }),
       ...criarHandlersWishlist({ ...repositorios, cotar, transacao: (fazer) => banco.transaction(fazer)() }),
     }
