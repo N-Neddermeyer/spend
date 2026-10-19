@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Fluxo } from '../../shared/schemas/dashboard'
+import type { Parcelado } from '../../shared/schemas/parcelados'
 import { INSS_2026, IRRF_2025_05, IRRF_2026 } from '../impostos/tabelas-2026.fixture'
 import { calcularSalarioLiquido } from '../renda/renda'
 import { fluxoDoMes } from './fluxo'
@@ -7,6 +8,16 @@ import { projecao } from './projecao'
 import { resumoDoMes, type DadosFinanceiros } from './resumo'
 
 const tabelas2026 = { inss: INSS_2026, irrf: IRRF_2026 }
+
+const notebook: Parcelado = {
+  id: 1,
+  descricao: 'Notebook',
+  valorTotal: 100000,
+  numParcelas: 10,
+  dataPrimeiraParcela: '2026-05-05',
+  origemWishlistId: null,
+  quitadoEm: null,
+}
 
 const dados: DadosFinanceiros = {
   rendas: [
@@ -23,17 +34,7 @@ const dados: DadosFinanceiros = {
     { id: 1, nome: 'Aluguel', valor: 150000, diaVencimento: 5, categoriaId: 1, ativo: true },
     { id: 2, nome: 'Academia', valor: 9000, diaVencimento: 1, categoriaId: 1, ativo: false },
   ],
-  parcelados: [
-    {
-      id: 1,
-      descricao: 'Notebook',
-      valorTotal: 100000,
-      numParcelas: 10,
-      dataPrimeiraParcela: '2026-05-05',
-      origemWishlistId: null,
-      quitadoEm: null,
-    },
-  ],
+  parcelados: [notebook],
 }
 
 describe('resumoDoMes', () => {

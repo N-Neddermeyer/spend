@@ -18,6 +18,7 @@ import {
 } from './schemas/gastos-fixos'
 import { novoParceladoSchema, parceladoNoMesSchema, parceladoSchema } from './schemas/parcelados'
 import { dependentesSchema, detalheRendaSchema, novaRendaSchema, rendaSchema } from './schemas/renda'
+import { condicoesDaCompraSchema, simulacaoSchema } from './schemas/simulacao'
 import {
   compraSchema,
   cotacaoSalvaSchema,
@@ -68,6 +69,11 @@ export const canais = {
     saida: parceladoSchema,
   },
   'dashboard:obter': { entrada: z.object({ competencia: competenciaSchema }), saida: dashboardSchema },
+  // Projeção de 12 meses a partir de `competencia`, sem e com a compra (T-23); não grava.
+  'dashboard:simular': {
+    entrada: z.object({ competencia: competenciaSchema, compra: condicoesDaCompraSchema }),
+    saida: simulacaoSchema,
+  },
   'cotacao:pesquisar': { entrada: z.object({ produto: produtoBuscadoSchema }), saida: cotacaoSchema },
   'config:obterApify': { entrada: vazioSchema, saida: z.object({ tokenConfigurado: z.boolean() }) },
   'config:definirTokenApify': { entrada: z.object({ token: tokenApifySchema.nullable() }), saida: vazioSchema },

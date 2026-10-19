@@ -2,7 +2,7 @@ import type { Parcelado, SituacaoParcelado } from '../../shared/schemas/parcelad
 import { competenciaDe, exigirCompetencia, mesesEntre, somarMeses, type Competencia } from '../competencia'
 import { dividir, ehCentavos, somar, type Centavos } from '../money'
 
-type DadosDoCronograma = Pick<Parcelado, 'valorTotal' | 'numParcelas' | 'dataPrimeiraParcela'> & {
+export type DadosDoCronograma = Pick<Parcelado, 'valorTotal' | 'numParcelas' | 'dataPrimeiraParcela'> & {
   quitadoEm?: string | null
 }
 

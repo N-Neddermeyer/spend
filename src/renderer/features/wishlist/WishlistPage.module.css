@@ -168,3 +168,35 @@
 .detalhes > ul {
   margin-top: var(--esp-3);
 }
+
+.negativo {
+  color: var(--cor-negativo);
+}
+
+.simulacao {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.simulacao th,
+.simulacao td {
+  padding: var(--esp-1) var(--esp-2);
+  text-align: right;
+}
+
+.simulacao th:first-child {
+  text-align: left;
+}
+
+.simulacao thead th {
+  font-size: var(--fonte-sm);
+  font-weight: var(--peso-regular);
+  color: var(--cor-texto-suave);
+  border-bottom: 1px solid var(--cor-borda);
+}
+
+/* Primeiro mês que ficaria negativo com a compra. */
+.simulacao [data-destaque] {
+  background: color-mix(in srgb, var(--cor-negativo) 12%, var(--cor-superficie));
+}

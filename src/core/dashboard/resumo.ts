@@ -1,13 +1,13 @@
 import type { ResumoMes } from '../../shared/schemas/dashboard'
 import type { GastoFixo } from '../../shared/schemas/gastos-fixos'
-import type { Parcelado } from '../../shared/schemas/parcelados'
 import { totalMensalGastosFixos } from '../gastos-fixos/gastos-fixos'
-import { totalDeParcelasNaCompetencia } from '../parcelados/parcelados'
+import { totalDeParcelasNaCompetencia, type DadosDoCronograma } from '../parcelados/parcelados'
 import { salarioRecebidoNoMes, type FontesDoSalario } from '../renda/renda'
 
 export interface DadosFinanceiros extends FontesDoSalario {
   gastosFixos: readonly GastoFixo[]
-  parcelados: readonly Parcelado[]
+  // Parcelados gravados ou simulados (T-23): o resumo só usa o cronograma.
+  parcelados: readonly DadosDoCronograma[]
 }
 
 export function resumoDoMes(dados: DadosFinanceiros, competencia: string): ResumoMes {

@@ -20,6 +20,7 @@ import { HistoricoCotacoes } from './HistoricoCotacoes'
 import { ItemWishlistForm } from './ItemWishlistForm'
 import { MarcarCompradoDialog } from './MarcarCompradoDialog'
 import { ResultadoCotacao } from './ResultadoCotacao'
+import { SimulacaoCompra } from './SimulacaoCompra'
 import { ROTULO_PRIORIDADE, ROTULO_STATUS } from './rotulos'
 import { BAIXA_CONFIANCA } from './textos'
 import { useAssistente } from './useAssistente'
@@ -58,7 +59,9 @@ export default function WishlistPage() {
   // Resultado na parte de baixo: o da última cotação, rápida ou do item.
   const [resultado, setResultado] = useState<Cotacao>()
   const [historicoDe, setHistoricoDe] = useState<number>()
+  // Um card por vez na direita: comprar ou simular ("Posso comprar?", T-23).
   const [comprandoId, setComprandoId] = useState<number>()
+  const [simulandoId, setSimulandoId] = useState<number>()
   const [comprado, setComprado] = useState<string>()
   const [cotacaoRapidaEmAndamento, setCotacaoRapidaEmAndamento] = useState(false)
   const cotacaoDoItem = useCotacaoDoItem(wishlist.cotar, setResultado)
@@ -68,6 +71,7 @@ export default function WishlistPage() {
   const ocupado = cotacaoDoItem.emAndamento || assistente.aguardando || cotacaoRapidaEmAndamento
   const itemDoHistorico = wishlist.itens.find(({ item }) => item.id === historicoDe)
   const itemComprando = wishlist.itens.find(({ item }) => item.id === comprandoId && item.status === 'desejado')
+  const itemSimulando = wishlist.itens.find(({ item }) => item.id === simulandoId && item.status === 'desejado')
 
   function cotar(item: ItemWishlist) {
     setResultado(undefined)
@@ -86,6 +90,7 @@ export default function WishlistPage() {
 
   async function comprar(compra: Entrada<'wishlist:comprar'>) {
     const { item, parcelado } = await wishlist.comprar(compra)
+    if (editando?.id === compra.id) setEditando(undefined)
     setComprandoId(undefined)
     const comoEntrou = parcelado.numParcelas === 1 ? 'entrou nos parcelados como 1× (à vista)' : `entrou nos parcelados em ${parcelado.numParcelas}×`
     setComprado(`“${item.item}” ${comoEntrou} e saiu dos desejados.`)
@@ -139,6 +144,17 @@ export default function WishlistPage() {
                             variante="discreto"
                             onClick={() => {
                               setComprado(undefined)
+                              setComprandoId(undefined)
+                              setSimulandoId(item.id)
+                            }}
+                          >
+                            Posso comprar?
+                          </Button>
+                          <Button
+                            variante="discreto"
+                            onClick={() => {
+                              setComprado(undefined)
+                              setSimulandoId(undefined)
                               setComprandoId(item.id)
                             }}
                           >
@@ -174,8 +190,11 @@ export default function WishlistPage() {
           {resultado && <ResultadoCotacao cotacao={resultado} />}
         </div>
 
-        {/* Direita: compra, assistente e cadastros. */}
+        {/* Direita: compra ou simulação, assistente e cadastros. */}
         <div className={estilos.coluna}>
+          {itemSimulando && (
+            <SimulacaoCompra key={itemSimulando.item.id} item={itemSimulando} onFechar={() => setSimulandoId(undefined)} />
+          )}
           {itemComprando && (
             <MarcarCompradoDialog
               key={itemComprando.item.id}
