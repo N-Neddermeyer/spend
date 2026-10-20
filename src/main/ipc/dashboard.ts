@@ -1,7 +1,9 @@
 import { fluxoDoMes } from '../../core/dashboard/fluxo'
 import { projecao } from '../../core/dashboard/projecao'
 import { resumoDoMes, type DadosFinanceiros } from '../../core/dashboard/resumo'
+import { alertaDeLimite } from '../../core/limites'
 import { simularCompra } from '../../core/simulacao/simulacao'
+import type { Financas } from '../../shared/schemas/simulacao'
 import type { RepositorioConfig } from '../db/repositories/config'
 import type { RepositorioGastosFixos } from '../db/repositories/gastos-fixos'
 import type { RepositorioImpostos } from '../db/repositories/impostos'
@@ -15,10 +17,13 @@ interface Repositorios {
   config: RepositorioConfig
   gastosFixos: RepositorioGastosFixos
   parcelados: RepositorioParcelados
+  transacao: <T>(fazer: () => T) => T
 }
 
-// Só junta os dados dos repositórios; todo cálculo é do core (resumo, fluxo, projeção e simulação).
-export function criarHandlersDashboard(repositorios: Repositorios): Pick<Handlers, 'dashboard:obter' | 'dashboard:simular'> {
+type CanaisDashboard = 'dashboard:obter' | 'dashboard:simular' | 'config:obterFinancas' | 'config:definirFinancas'
+
+// Só junta os dados dos repositórios; todo cálculo é do core (resumo, fluxo, projeção, simulação e limite).
+export function criarHandlersDashboard(repositorios: Repositorios): Pick<Handlers, CanaisDashboard> {
   function dadosFinanceiros(): DadosFinanceiros {
     return {
       rendas: repositorios.renda.listar(),
@@ -30,13 +35,36 @@ export function criarHandlersDashboard(repositorios: Repositorios): Pick<Handler
     }
   }
 
+  function financas(): Financas {
+    return {
+      cdiAnual: repositorios.config.ler('cdiAnual'),
+      percentualDoCdi: repositorios.config.ler('percentualDoCdi'),
+      limiteParcelas: repositorios.config.ler('limiteParcelas'),
+    }
+  }
+
   return {
     'dashboard:obter': ({ competencia }) => {
       const dados = dadosFinanceiros()
       const resumo = resumoDoMes(dados, competencia)
-      return { resumo, fluxo: fluxoDoMes(resumo), projecao: projecao(dados, competencia) }
+      return {
+        resumo,
+        fluxo: fluxoDoMes(resumo),
+        projecao: projecao(dados, competencia),
+        alertaLimite: alertaDeLimite(resumo, repositorios.config.ler('limiteParcelas')),
+      }
     },
     // "Posso comprar?" (T-23): só lê, nada é gravado.
-    'dashboard:simular': ({ competencia, compra }) => simularCompra(dadosFinanceiros(), compra, competencia),
+    'dashboard:simular': ({ competencia, compra, precoAVista }) =>
+      simularCompra(dadosFinanceiros(), compra, competencia, { financas: financas(), precoAVista }),
+    'config:obterFinancas': () => financas(),
+    // As três juntas: ou grava tudo, ou nada.
+    'config:definirFinancas': (novas) =>
+      repositorios.transacao(() => {
+        repositorios.config.gravar('cdiAnual', novas.cdiAnual)
+        repositorios.config.gravar('percentualDoCdi', novas.percentualDoCdi)
+        repositorios.config.gravar('limiteParcelas', novas.limiteParcelas)
+        return financas()
+      }),
   }
 }

@@ -112,7 +112,12 @@ app
       ...criarHandlersParcelados(repositorios),
       ...criarHandlersDashboard({ ...repositorios, transacao: (fazer) => banco.transaction(fazer)() }),
       ...criarHandlersCotacao({ tokenApify, cotar }),
-      ...criarHandlersWishlist({ ...repositorios, cotar, transacao: (fazer) => banco.transaction(fazer)() }),
+      ...criarHandlersWishlist({
+        ...repositorios,
+        cotar,
+        verificarOllama: () => clienteOllama().verificar(),
+        transacao: (fazer) => banco.transaction(fazer)(),
+      }),
     }
     registrarHandlers(ipcMain, handlers, (url) => url.startsWith(ORIGEM_RENDERER))
     criarJanela()

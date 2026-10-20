@@ -112,6 +112,11 @@ export function criarRepositorioWishlist(banco: Banco, agora: () => Date = () =>
     `SELECT ${COLUNAS_COTACAO} FROM cotacoes c WHERE id = (
        SELECT id FROM cotacoes WHERE wishlist_id = c.wishlist_id ORDER BY consultado_em DESC, id DESC LIMIT 1)`,
   )
+  // A penúltima de cada item, para o alerta de queda (T-25).
+  const selecionarAnteriores = banco.prepare<[], LinhaCotacao>(
+    `SELECT ${COLUNAS_COTACAO} FROM cotacoes c WHERE id = (
+       SELECT id FROM cotacoes WHERE wishlist_id = c.wishlist_id ORDER BY consultado_em DESC, id DESC LIMIT 1 OFFSET 1)`,
+  )
   const selecionarDoItem = banco.prepare<[number], LinhaCotacao>(
     `SELECT ${COLUNAS_COTACAO} FROM cotacoes WHERE wishlist_id = ? ORDER BY consultado_em DESC, id DESC`,
   )
@@ -191,6 +196,10 @@ export function criarRepositorioWishlist(banco: Banco, agora: () => Date = () =>
 
     ultimasCotacoes(): Map<number, CotacaoSalva> {
       return new Map(selecionarUltimas.all().map((linha) => [linha.wishlist_id, paraCotacao(linha)]))
+    },
+
+    cotacoesAnteriores(): Map<number, CotacaoSalva> {
+      return new Map(selecionarAnteriores.all().map((linha) => [linha.wishlist_id, paraCotacao(linha)]))
     },
 
     cotacoesDoItem(wishlistId: number): CotacaoSalva[] {

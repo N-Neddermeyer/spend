@@ -23,6 +23,7 @@ const repositorios = () => ({
   config: criarRepositorioConfig(banco),
   gastosFixos: criarRepositorioGastosFixos(banco),
   parcelados: criarRepositorioParcelados(banco),
+  transacao: <T>(fazer: () => T): T => banco.transaction(fazer)(),
 })
 
 describe('handler do dashboard', () => {
@@ -53,7 +54,7 @@ describe('handler do dashboard', () => {
     r.parcelados.criar({ descricao: 'Notebook', valorTotal: 100000, numParcelas: 10, dataPrimeiraParcela: '2026-05-05' })
     const compra = { valorTotal: 600000, numParcelas: 1, dataPrimeiraParcela: '2026-11-10' }
 
-    const simulacao = await criarHandlersDashboard(r)['dashboard:simular']({ competencia: '2026-10', compra })
+    const simulacao = await criarHandlersDashboard(r)['dashboard:simular']({ competencia: '2026-10', compra, precoAVista: null })
     expect(simulacao.antes).toEqual((await criarHandlersDashboard(r)['dashboard:obter']({ competencia: '2026-10' })).projecao)
     expect(simulacao.depois[1]).toMatchObject({ competencia: '2026-11', parcelas: 610000, sobra: 497339 - 610000 })
     expect(simulacao).toMatchObject({ primeiroNegativoAntes: null, primeiroNegativoDepois: '2026-11' })
@@ -66,5 +67,42 @@ describe('handler do dashboard', () => {
     expect(entrada.safeParse({ competencia: '2026-10', compra }).success).toBe(true)
     expect(entrada.safeParse({ competencia: '2026-10', compra: { ...compra, valorTotal: 2, numParcelas: 3 } }).success).toBe(false)
     expect(entrada.safeParse({ competencia: '2026-10', compra: { ...compra, valorTotal: 10.5 } }).success).toBe(false)
+  })
+})
+
+describe('finanças: CDI e limite de comprometimento (T-24)', () => {
+  it('padrão sem CDI, 100% do CDI e sem limite; grava e lê as três', async () => {
+    const handlers = criarHandlersDashboard(repositorios())
+    expect(await handlers['config:obterFinancas']({})).toEqual({ cdiAnual: null, percentualDoCdi: 10000, limiteParcelas: null })
+    const novas = { cdiAnual: 1490, percentualDoCdi: 11000, limiteParcelas: 3000 }
+    expect(await handlers['config:definirFinancas'](novas)).toEqual(novas)
+    expect(await criarHandlersDashboard(repositorios())['config:obterFinancas']({})).toEqual(novas)
+  })
+
+  it('o canal recusa limite zero ou acima de 100% e percentual fracionado', () => {
+    const entrada = canais['config:definirFinancas'].entrada
+    const validas = { cdiAnual: 1490, percentualDoCdi: 10000, limiteParcelas: 3000 }
+    expect(entrada.safeParse(validas).success).toBe(true)
+    expect(entrada.safeParse({ ...validas, limiteParcelas: 0 }).success).toBe(false)
+    expect(entrada.safeParse({ ...validas, limiteParcelas: 10001 }).success).toBe(false)
+    expect(entrada.safeParse({ ...validas, cdiAnual: 14.9 }).success).toBe(false)
+  })
+
+  it('dashboard alerta acima do limite e a simulação usa CDI e limite gravados', async () => {
+    const r = repositorios()
+    r.renda.salvar({ vigenteDesde: '2026-01-01', salarioBruto: 600000 })
+    r.parcelados.criar({ descricao: 'Notebook', valorTotal: 100000, numParcelas: 10, dataPrimeiraParcela: '2026-05-05' })
+    const handlers = criarHandlersDashboard(r)
+
+    // Parcelas de R$ 100,00 sobre líquido de R$ 4.973,39 = 2,0107% (mostrado como 2,02%, para cima).
+    await handlers['config:definirFinancas']({ cdiAnual: 1200, percentualDoCdi: 10000, limiteParcelas: 200 })
+    expect((await handlers['dashboard:obter']({ competencia: '2026-10' })).alertaLimite).toEqual({ limite: 200, percentual: 202 })
+    await handlers['config:definirFinancas']({ cdiAnual: 1200, percentualDoCdi: 10000, limiteParcelas: 300 })
+    expect((await handlers['dashboard:obter']({ competencia: '2026-10' })).alertaLimite).toBeNull()
+
+    const compra = { valorTotal: 300000, numParcelas: 3, dataPrimeiraParcela: '2026-11-10' }
+    const simulacao = await handlers['dashboard:simular']({ competencia: '2026-10', compra, precoAVista: 290000 })
+    expect(simulacao).toMatchObject({ limiteParcelas: 300, primeiroAcimaDoLimiteDepois: '2026-11' })
+    expect(simulacao.comparacao).toMatchObject({ tipo: 'ok', valorPresente: 297189, maisBarato: 'avista', diferenca: 7189 })
   })
 })

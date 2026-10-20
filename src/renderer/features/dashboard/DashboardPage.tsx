@@ -2,7 +2,8 @@ import { PiggyBank, Receipt, TrendingDown, Wallet } from 'lucide-react'
 import { lazy, Suspense } from 'react'
 import { ehCompetencia, formatarCompetencia } from '../../../core/competencia'
 import { formatarPercentual } from '../../../core/money'
-import type { ResumoMes } from '../../../shared/schemas/dashboard'
+import { formatarPontosBase } from '../../../core/percentual'
+import type { AlertaLimite, ResumoMes } from '../../../shared/schemas/dashboard'
 import { Card } from '../../ui/Card'
 import { Input } from '../../ui/Input'
 import layout from '../../ui/layout.module.css'
@@ -10,6 +11,7 @@ import { LimiteDeErro } from '../../ui/LimiteDeErro'
 import { Aviso, MensagemErro } from '../../ui/Mensagem'
 import { Money } from '../../ui/Money'
 import { Pagina } from '../../ui/Pagina'
+import { AvisosDaWishlist } from './AvisosDaWishlist'
 import estilos from './DashboardPage.module.css'
 import { ProjecaoChart } from './ProjecaoChart'
 import { useDashboard } from './useDashboard'
@@ -24,6 +26,18 @@ function TextoDoAviso({ resumo }: { resumo: ResumoMes }) {
   if (resumo.aviso?.tipo === 'sem-tabela')
     return <>Não há tabela de {resumo.aviso.imposto} para o salário de {mesTrabalhado}; o líquido não pôde ser calculado.</>
   return null
+}
+
+// Limite de comprometimento (T-24): parcelas do mês ÷ líquido, configurado em Configurações.
+function TextoDoLimite({ alerta, competencia }: { alerta: AlertaLimite; competencia: string }) {
+  const limite = formatarPontosBase(alerta.limite)
+  const mes = formatarCompetencia(competencia)
+  if (alerta.percentual === null) return <>Há parcelas em {mes} sem salário líquido para cobri-las (limite: {limite} do líquido).</>
+  return (
+    <>
+      As parcelas de {mes} somam {formatarPontosBase(alerta.percentual)} do líquido, acima do limite de {limite}.
+    </>
+  )
 }
 
 // Sem tabela de imposto o líquido é desconhecido (não zero): Líquido e Sobra ficam "—".
@@ -87,6 +101,16 @@ export default function DashboardPage() {
               </Card>
             </div>
           )}
+          {dados.alertaLimite && (
+            <div className={estilos.bloco}>
+              <Card titulo="Limite de comprometimento" tom="coral">
+                <Aviso>
+                  <TextoDoLimite alerta={dados.alertaLimite} competencia={dados.resumo.competencia} />
+                </Aviso>
+              </Card>
+            </div>
+          )}
+          <AvisosDaWishlist />
           <div className={estilos.bloco}>
             <Card titulo={`Para onde vai o dinheiro em ${formatarCompetencia(dados.resumo.competencia)}`}>
               {dados.fluxo.ligacoes.length === 0 ? (

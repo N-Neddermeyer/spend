@@ -109,6 +109,10 @@ describe('cotações da wishlist', () => {
     expect(nova).toMatchObject({ modelo: null, baixaConfianca: true })
     expect(ultimas.has(fone.id)).toBe(false)
     expect(wishlist.cotacoesDoItem(geladeira.id).map(({ minimo }) => minimo)).toEqual([299900, 309770])
+    // A anterior (T-25): só itens com duas ou mais cotações.
+    const anteriores = wishlist.cotacoesAnteriores()
+    expect(anteriores.get(geladeira.id)?.minimo).toBe(309770)
+    expect(anteriores.has(fone.id)).toBe(false)
   })
 
   it('excluir o item apaga as cotações dele', () => {

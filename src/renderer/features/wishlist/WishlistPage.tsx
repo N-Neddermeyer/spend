@@ -19,12 +19,14 @@ import { CotacaoRapida } from './CotacaoRapida'
 import { HistoricoCotacoes } from './HistoricoCotacoes'
 import { ItemWishlistForm } from './ItemWishlistForm'
 import { MarcarCompradoDialog } from './MarcarCompradoDialog'
+import { RecotacaoDefasados } from './RecotacaoDefasados'
 import { ResultadoCotacao } from './ResultadoCotacao'
 import { SimulacaoCompra } from './SimulacaoCompra'
 import { ROTULO_PRIORIDADE, ROTULO_STATUS } from './rotulos'
-import { BAIXA_CONFIANCA } from './textos'
+import { BAIXA_CONFIANCA, textoDaQueda } from './textos'
 import { useAssistente } from './useAssistente'
 import { useCotacaoDoItem } from './useCotacaoDoItem'
+import { useRecotacao } from './useRecotacao'
 import { useWishlist } from './useWishlist'
 import estilos from './WishlistPage.module.css'
 
@@ -37,13 +39,20 @@ function detalhes(item: ItemWishlist): string {
   return partes.join(' · ')
 }
 
-function UltimaCotacao({ cotacao, onVerHistorico }: { cotacao: ItemComCotacao['ultimaCotacao']; onVerHistorico: () => void }) {
+interface PropsUltimaCotacao extends Pick<ItemComCotacao, 'defasada' | 'queda'> {
+  cotacao: ItemComCotacao['ultimaCotacao']
+  onVerHistorico: () => void
+}
+
+function UltimaCotacao({ cotacao, defasada, queda, onVerHistorico }: PropsUltimaCotacao) {
   if (!cotacao) return <span className={layout.nota}>sem cotação</span>
   const maisBarata = cotacao.ofertas.find(({ preco }) => preco === cotacao.minimo)
   return (
     <span className={`${layout.nota} ${estilos.cotacaoDoItem}`}>
+      {queda && <strong className={estilos.queda}>Preço {textoDaQueda(queda)}. </strong>}
       média <Money centavos={cotacao.media} /> · a partir de <Money centavos={cotacao.minimo} />
       {maisBarata && ` (${maisBarata.loja})`} · {new Date(cotacao.consultadoEm).toLocaleDateString('pt-BR')}
+      {defasada && ' (defasada)'}
       {cotacao.baixaConfianca && ` · ${BAIXA_CONFIANCA}`} ·{' '}
       <button type="button" className={estilos.linkBotao} onClick={onVerHistorico}>
         histórico
@@ -65,10 +74,12 @@ export default function WishlistPage() {
   const [comprado, setComprado] = useState<string>()
   const [cotacaoRapidaEmAndamento, setCotacaoRapidaEmAndamento] = useState(false)
   const cotacaoDoItem = useCotacaoDoItem(wishlist.cotar, setResultado)
+  const recotacao = useRecotacao(wishlist.recotar)
   // Busca definida pelo assistente: cota o item na hora com ela.
   const assistente = useAssistente((item, consulta) => void cotar({ ...item, especificacao: { consulta } }))
   // Uma cotação por vez: a busca usa uma única janela oculta do Google e o resultado é um só.
-  const ocupado = cotacaoDoItem.emAndamento || assistente.aguardando || cotacaoRapidaEmAndamento
+  const ocupado = cotacaoDoItem.emAndamento || assistente.aguardando || cotacaoRapidaEmAndamento || recotacao.emAndamento
+  const defasados = wishlist.itens.filter(({ defasada }) => defasada).map(({ item }) => item.item)
   const itemDoHistorico = wishlist.itens.find(({ item }) => item.id === historicoDe)
   const itemComprando = wishlist.itens.find(({ item }) => item.id === comprandoId && item.status === 'desejado')
   const itemSimulando = wishlist.itens.find(({ item }) => item.id === simulandoId && item.status === 'desejado')
@@ -118,18 +129,24 @@ export default function WishlistPage() {
                 ))}
               </Select>
             </div>
+            <RecotacaoDefasados defasados={defasados} recotacao={recotacao} bloqueado={ocupado} />
             <MensagemErro texto={erroLista} />
             {comprado && <Aviso>{comprado}</Aviso>}
             {wishlist.carregado && wishlist.itens.length === 0 ? (
               <Aviso>Nenhum item aqui. Adicione o que você pensa em comprar.</Aviso>
             ) : (
               <ul className={`${layout.lista} ${estilos.itens}`}>
-                {wishlist.itens.map(({ item, ultimaCotacao }) => (
+                {wishlist.itens.map(({ item, ultimaCotacao, defasada, queda }) => (
                   <li key={item.id} className={item.status === 'desejado' ? undefined : layout.suave}>
                     <span>
                       {item.item}
                       <span className={layout.nota}>{detalhes(item)}</span>
-                      <UltimaCotacao cotacao={ultimaCotacao} onVerHistorico={() => setHistoricoDe(item.id)} />
+                      <UltimaCotacao
+                        cotacao={ultimaCotacao}
+                        defasada={defasada}
+                        queda={queda}
+                        onVerHistorico={() => setHistoricoDe(item.id)}
+                      />
                     </span>
                     <span className={estilos.acoesLinha}>
                       {item.status === 'desejado' && (
@@ -138,7 +155,11 @@ export default function WishlistPage() {
                             Refinar
                           </Button>
                           <Button variante="discreto" disabled={ocupado} onClick={() => void cotar(item)}>
-                            {cotacaoDoItem.emAndamento && cotacaoDoItem.fluxo?.item.id === item.id ? 'Cotando…' : 'Cotar'}
+                            {cotacaoDoItem.emAndamento && cotacaoDoItem.fluxo?.item.id === item.id
+                              ? 'Cotando…'
+                              : ultimaCotacao
+                                ? 'Re-cotar'
+                                : 'Cotar'}
                           </Button>
                           <Button
                             variante="discreto"
@@ -203,7 +224,10 @@ export default function WishlistPage() {
               onCancelar={() => setComprandoId(undefined)}
             />
           )}
-          <AssistenteCotacao assistente={assistente} bloqueado={cotacaoDoItem.emAndamento || cotacaoRapidaEmAndamento} />
+          <AssistenteCotacao
+            assistente={assistente}
+            bloqueado={cotacaoDoItem.emAndamento || cotacaoRapidaEmAndamento || recotacao.emAndamento}
+          />
           <Card titulo={editando ? `Editar “${editando.item}”` : 'Novo item'}>
             <ItemWishlistForm
               key={editando?.id ?? 'novo'}
@@ -214,7 +238,7 @@ export default function WishlistPage() {
           </Card>
           <CotacaoRapida
             onResultado={setResultado}
-            bloqueado={cotacaoDoItem.emAndamento || assistente.aguardando}
+            bloqueado={cotacaoDoItem.emAndamento || assistente.aguardando || recotacao.emAndamento}
             onPesquisando={setCotacaoRapidaEmAndamento}
           />
         </div>

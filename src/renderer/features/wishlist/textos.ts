@@ -1,3 +1,7 @@
+import { formatarReais } from '../../../core/money'
+import { formatarPontosBase } from '../../../core/percentual'
+import type { QuedaDePreco } from '../../../shared/schemas/wishlist'
+
 // Cotação sem nenhuma oferta válida: sem todos os termos (D34) ou recusadas pelo assistente
 // (T-20, `conferida`); usada no resultado avulso e na lista.
 export function semOfertasCompativeis(encontradas: number, conferida: boolean): string {
@@ -18,3 +22,13 @@ export function foraDaCurva(quantidade: number): string {
 
 export const AVISO_DE_CAPTCHA =
   'Pesquisando no Google Shopping. Se abrir uma janela pedindo para confirmar que você não é um robô, conclua a verificação nela.'
+
+// Alerta de queda (T-25): mediana da última cotação contra a anterior.
+export function textoDaQueda({ anterior, atual, percentual }: QuedaDePreco): string {
+  return `caiu ${formatarPontosBase(percentual)} (mediana de ${formatarReais(anterior)} para ${formatarReais(atual)})`
+}
+
+export function itensDefasados(nomes: string[]): string {
+  const lista = nomes.length === 1 ? `“${nomes[0]}”` : `${nomes.length} itens`
+  return `${lista} com cotação defasada.`
+}

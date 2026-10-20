@@ -21,5 +21,7 @@ export function useWishlist() {
     cotar: (id: number) => alterar(chamar('wishlist:cotar', { id })),
     // O item sai dos desejados e vira parcelado (T-22).
     comprar: (compra: Entrada<'wishlist:comprar'>) => alterar(chamar('wishlist:comprar', compra)),
+    // Re-cota os defasados (T-25); recarregar mostra as cotações novas e as quedas.
+    recotar: () => alterar(chamar('wishlist:recotar', {})),
   }
 }

@@ -4,6 +4,8 @@ import type { StatusAgente } from '../../../shared/schemas/agente'
 import { chamar } from '../../app/api'
 import { useCarregar } from '../../app/useCarregar'
 import { Pagina } from '../../ui/Pagina'
+import { CartaoCotacoes } from './CartaoCotacoes'
+import { CartaoFinancas } from './CartaoFinancas'
 import { CartaoSegredo } from './CartaoSegredo'
 import estilos from './ConfigPage.module.css'
 
@@ -57,6 +59,8 @@ export default function ConfigPage() {
   return (
     <Pagina titulo="Configurações">
       <div className={estilos.coluna}>
+        <CartaoFinancas />
+        <CartaoCotacoes />
         <ChaveOllama />
         <TokenApify />
       </div>

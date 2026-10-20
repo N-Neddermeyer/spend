@@ -20,11 +20,13 @@ import { novoParceladoSchema, parceladoNoMesSchema, parceladoSchema } from './sc
 import { dependentesSchema, detalheRendaSchema, novaRendaSchema, rendaSchema } from './schemas/renda'
 import { entradaSimulacaoSchema, financasSchema, simulacaoSchema } from './schemas/simulacao'
 import {
+  avisosDeCotacaoSchema,
   compraSchema,
   cotacaoSalvaSchema,
   itemComCotacaoSchema,
   itemWishlistSchema,
   novoItemWishlistSchema,
+  resultadoRecotacaoSchema,
   statusWishlistSchema,
 } from './schemas/wishlist'
 
@@ -94,6 +96,10 @@ export const canais = {
   'wishlist:historico': { entrada: z.object({ id: idSchema }), saida: z.array(cotacaoSalvaSchema) },
   // Comprado: status e parcelado gravados juntos (T-22).
   'wishlist:comprar': { entrada: compraSchema, saida: z.object({ item: itemWishlistSchema, parcelado: parceladoSchema }) },
+  // Re-cota os itens desejados com cotação defasada, um por vez, só com o Ollama respondendo (T-25).
+  'wishlist:recotar': { entrada: vazioSchema, saida: resultadoRecotacaoSchema },
+  'config:obterAvisosDeCotacao': { entrada: vazioSchema, saida: avisosDeCotacaoSchema },
+  'config:definirAvisosDeCotacao': { entrada: avisosDeCotacaoSchema, saida: avisosDeCotacaoSchema },
   'agente:status': { entrada: vazioSchema, saida: statusAgenteSchema },
   'agente:iniciar': {
     entrada: z.object({ wishlistId: idSchema }),

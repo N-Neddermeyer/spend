@@ -1,5 +1,7 @@
 import { History } from 'lucide-react'
 import { useCallback } from 'react'
+import { mesmaBusca, variacaoDaMediana } from '../../../core/cotacao/queda'
+import { formatarPontosBase } from '../../../core/percentual'
 import type { CotacaoSalva, ItemWishlist } from '../../../shared/schemas/wishlist'
 import { chamar } from '../../app/api'
 import { useCarregar } from '../../app/useCarregar'
@@ -14,7 +16,17 @@ import estilos from './WishlistPage.module.css'
 
 const DATA_E_HORA = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
 
-function Entrada({ cotacao }: { cotacao: CotacaoSalva }) {
+// Variação da mediana contra a cotação anterior com a mesma busca (T-25); a queda fica em destaque.
+function Variacao({ cotacao, anterior }: { cotacao: CotacaoSalva; anterior: CotacaoSalva | undefined }) {
+  if (!anterior) return null
+  if (!mesmaBusca(anterior, cotacao)) return <> · busca diferente da anterior</>
+  const variacao = variacaoDaMediana(anterior, cotacao)
+  if (variacao === 0) return <> · mediana igual à anterior</>
+  const texto = `${formatarPontosBase(Math.abs(variacao))} ${variacao < 0 ? 'abaixo' : 'acima'} da anterior`
+  return <> · {variacao < 0 ? <strong className={estilos.queda}>{texto}</strong> : texto}</>
+}
+
+function Entrada({ cotacao, anterior }: { cotacao: CotacaoSalva; anterior: CotacaoSalva | undefined }) {
   const quantas = `${cotacao.ofertas.length} ${cotacao.ofertas.length === 1 ? 'oferta' : 'ofertas'}`
   const criterio = cotacao.modelo ? `conferidas por ${cotacao.modelo}` : 'com todos os termos'
   return (
@@ -22,6 +34,7 @@ function Entrada({ cotacao }: { cotacao: CotacaoSalva }) {
       <span>
         <strong>{DATA_E_HORA.format(new Date(cotacao.consultadoEm))}</strong> · média <Money centavos={cotacao.media} /> · mediana{' '}
         <Money centavos={cotacao.mediana} />
+        <Variacao cotacao={cotacao} anterior={anterior} />
       </span>
       <span className={layout.nota}>
         de <Money centavos={cotacao.minimo} /> a <Money centavos={cotacao.maximo} /> · {quantas} {criterio} · busca “{cotacao.consulta}”
@@ -49,8 +62,8 @@ export function HistoricoCotacoes({ item, versao, onFechar }: { item: ItemWishli
         {dados?.length === 0 && <Aviso>Nenhuma cotação salva ainda.</Aviso>}
         {dados && dados.length > 0 && (
           <ol className={`${layout.lista} ${estilos.historico}`}>
-            {dados.map((cotacao) => (
-              <Entrada key={cotacao.id} cotacao={cotacao} />
+            {dados.map((cotacao, indice) => (
+              <Entrada key={cotacao.id} cotacao={cotacao} anterior={dados[indice + 1]} />
             ))}
           </ol>
         )}

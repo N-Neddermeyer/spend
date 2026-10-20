@@ -1,5 +1,7 @@
 import { z } from 'zod'
 import { dependentesSchema } from './schemas/renda'
+import { cdiAnualSchema, limiteParcelasSchema, percentualDoCdiSchema } from './schemas/simulacao'
+import { diasParaRecotarSchema, quedaMinimaSchema } from './schemas/wishlist'
 
 // Cada configuração: chave na tabela `config`, schema do valor e padrão quando não há linha.
 export const CONFIGURACOES = {
@@ -10,6 +12,13 @@ export const CONFIGURACOES = {
   // D35: Ollama Cloud com gpt-oss:20b. A URL aceita um Ollama local (http://localhost:11434) sem mudar código.
   ollamaUrl: { chave: 'ollama_url', schema: z.url(), padrao: 'https://ollama.com' },
   ollamaModelo: { chave: 'ollama_modelo', schema: z.string().min(1), padrao: 'gpt-oss:20b' },
+  // T-24, em pontos-base. Sem CDI não há comparação à vista × parcelado; sem limite, sem alerta.
+  cdiAnual: { chave: 'cdi_anual', schema: cdiAnualSchema.nullable(), padrao: null },
+  percentualDoCdi: { chave: 'percentual_do_cdi', schema: percentualDoCdiSchema, padrao: 10_000 },
+  limiteParcelas: { chave: 'limite_parcelas', schema: limiteParcelasSchema.nullable(), padrao: null },
+  // T-25 (D44): aviso de cotação defasada a partir de 20 dias e de queda da mediana acima de 10%.
+  diasParaRecotar: { chave: 'dias_para_recotar', schema: diasParaRecotarSchema, padrao: 20 },
+  quedaMinima: { chave: 'queda_minima', schema: quedaMinimaSchema, padrao: 1000 },
 } as const satisfies Record<string, { chave: string; schema: z.ZodType; padrao: unknown }>
 
 export type NomeConfiguracao = keyof typeof CONFIGURACOES

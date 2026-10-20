@@ -1,6 +1,7 @@
 .grade {
   display: grid;
-  grid-template-columns: 3fr 2fr;
+  /* minmax(0, …): conteúdo largo (tabela da simulação, botões) não estoura a página. */
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   gap: var(--esp-6);
   align-items: start;
 }
@@ -17,11 +18,14 @@
 }
 
 .itens li {
-  grid-template-columns: 1fr auto;
+  /* Texto do item (cotação, queda) em cima e as ações embaixo: 6 botões espremiam o texto. */
+  grid-template-columns: 1fr;
+  gap: var(--esp-1);
 }
 
 .acoesLinha {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--esp-1);
 }
 
@@ -199,4 +203,20 @@
 /* Primeiro mês que ficaria negativo com a compra. */
 .simulacao [data-destaque] {
   background: color-mix(in srgb, var(--cor-negativo) 12%, var(--cor-superficie));
+}
+
+/* Re-cotação (T-25): queda de preço em destaque e aviso de defasadas com o botão ao lado. */
+.queda {
+  color: var(--cor-positivo);
+}
+
+.defasados {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-3);
+}
+
+.recotados {
+  margin: 0;
 }

@@ -10,6 +10,11 @@ export interface DadosFinanceiros extends FontesDoSalario {
   parcelados: readonly DadosDoCronograma[]
 }
 
+// Sem tabela de imposto o líquido é desconhecido (não zero): a sobra e o percentual do mês não dizem nada.
+export function liquidoDesconhecido(mes: ResumoMes): boolean {
+  return mes.aviso?.tipo === 'sem-tabela'
+}
+
 export function resumoDoMes(dados: DadosFinanceiros, competencia: string): ResumoMes {
   const recebido = salarioRecebidoNoMes(dados, competencia)
   const liquido = recebido.salario?.liquido ?? 0
