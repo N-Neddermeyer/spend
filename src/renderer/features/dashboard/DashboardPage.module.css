@@ -38,6 +38,29 @@
   stroke-opacity: 1;
 }
 
+/* Nós do Sankey arrastáveis (T-26). */
+.noFluxo {
+  cursor: grab;
+  touch-action: none;
+}
+
+.noFluxo[data-arrastando] {
+  cursor: grabbing;
+}
+
+/* Painel da engrenagem: campos de cor em colunas. */
+.painelCores {
+  margin-top: var(--esp-4);
+  padding-top: var(--esp-4);
+  border-top: var(--borda-fina) solid var(--cor-borda);
+}
+
+.camposCor {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--largura-campo-cor), 1fr));
+  gap: var(--esp-3);
+}
+
 /* Projeção: cada mês é uma coluna com metade positiva (sobe) e negativa (desce). */
 .projecao {
   list-style: none;
@@ -75,12 +98,14 @@
 }
 
 .barra {
-  background: linear-gradient(to top, color-mix(in srgb, var(--cor-positivo) var(--mistura-barra), var(--cor-superficie)), var(--cor-positivo));
+  --cor-barra: var(--cor-barra-positiva, var(--cor-positivo));
+  background: linear-gradient(to top, color-mix(in srgb, var(--cor-barra) var(--mistura-barra), var(--cor-superficie)), var(--cor-barra));
 }
 
 /* Déficit: cor própria e sentido oposto (desce), para não depender só da cor. */
 .barraNegativa {
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--cor-negativo) var(--mistura-barra), var(--cor-superficie)), var(--cor-negativo));
+  --cor-barra: var(--cor-barra-negativa, var(--cor-negativo));
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--cor-barra) var(--mistura-barra), var(--cor-superficie)), var(--cor-barra));
 }
 
 .rotuloMes {
@@ -88,4 +113,36 @@
   text-align: center;
   font-size: var(--fonte-sm);
   color: var(--cor-texto-suave);
+}
+
+/* Engrenagem no canto dos gráficos (T-26). */
+.engrenagem {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--icone-chip);
+  block-size: var(--icone-chip);
+  padding: 0;
+  border: var(--borda-fina) solid var(--cor-borda);
+  border-radius: var(--raio);
+  background: var(--cor-superficie-2);
+  color: var(--cor-texto-suave);
+  cursor: pointer;
+  transition: color var(--transicao);
+}
+
+.engrenagem:hover,
+.engrenagem[aria-expanded='true'] {
+  color: var(--cor-texto);
+}
+
+.engrenagem:focus-visible {
+  outline: var(--borda-acento) solid var(--cor-ciano);
+  outline-offset: var(--borda-fina);
+}
+
+.engrenagem svg {
+  inline-size: var(--icone);
+  block-size: var(--icone);
+  stroke-width: var(--traco);
 }

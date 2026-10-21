@@ -9,7 +9,7 @@ import {
 import { competenciaSchema, idSchema, vazioSchema } from './schemas/comum'
 import { cotacaoSchema, produtoBuscadoSchema, tokenApifySchema } from './schemas/cotacao'
 import type { EtapaDaCotacao } from './progresso'
-import { dashboardSchema } from './schemas/dashboard'
+import { dashboardSchema, personalizacaoDashboardSchema } from './schemas/dashboard'
 import {
   categoriaSchema,
   gastoFixoSchema,
@@ -19,6 +19,7 @@ import {
 import { novoParceladoSchema, parceladoNoMesSchema, parceladoSchema } from './schemas/parcelados'
 import { dependentesSchema, detalheRendaSchema, novaRendaSchema, rendaSchema } from './schemas/renda'
 import { entradaSimulacaoSchema, financasSchema, simulacaoSchema } from './schemas/simulacao'
+import { temaSchema } from './schemas/tema'
 import {
   avisosDeCotacaoSchema,
   compraSchema,
@@ -73,6 +74,12 @@ export const canais = {
   'dashboard:obter': { entrada: z.object({ competencia: competenciaSchema }), saida: dashboardSchema },
   // Projeção de 12 meses a partir de `competencia`, sem e com a compra (T-23); não grava.
   'dashboard:simular': { entrada: entradaSimulacaoSchema, saida: simulacaoSchema },
+  // Cores do Sankey e da projeção e posições dos nós do Sankey (T-26); grava o conjunto inteiro.
+  'dashboard:obterPersonalizacao': { entrada: vazioSchema, saida: personalizacaoDashboardSchema },
+  'dashboard:definirPersonalizacao': { entrada: personalizacaoDashboardSchema, saida: personalizacaoDashboardSchema },
+  // Tema do app (T-26): Padrão, Claro ou Escuro.
+  'config:obterTema': { entrada: vazioSchema, saida: temaSchema },
+  'config:definirTema': { entrada: z.object({ tema: temaSchema }), saida: temaSchema },
   // CDI, % do CDI e limite de comprometimento (T-24).
   'config:obterFinancas': { entrada: vazioSchema, saida: financasSchema },
   'config:definirFinancas': { entrada: financasSchema, saida: financasSchema },

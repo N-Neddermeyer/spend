@@ -1,0 +1,80 @@
+.opcoes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--esp-3);
+}
+
+.opcao {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-1);
+  padding: var(--esp-3);
+  text-align: left;
+  background: var(--cor-fundo-profundo);
+  border: var(--borda-fina) solid var(--cor-borda);
+  border-radius: var(--raio);
+  cursor: pointer;
+  transition: border-color var(--transicao);
+}
+
+.opcao:hover {
+  border-color: var(--cor-destaque-hover);
+}
+
+.opcao[aria-checked='true'] {
+  border-color: var(--cor-ciano);
+  box-shadow: 0 0 0 var(--borda-fina) var(--cor-ciano);
+}
+
+.opcao:focus-visible {
+  outline: var(--borda-acento) solid var(--cor-ciano);
+  outline-offset: var(--borda-fina);
+}
+
+/* Miniatura: fundo do tema com um card e os acentos. */
+.previa {
+  display: block;
+  padding: var(--esp-2);
+  margin-bottom: var(--esp-1);
+  background: var(--cor-fundo);
+  border-radius: var(--raio);
+}
+
+.previaCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  padding: var(--esp-2);
+  background: var(--cor-superficie);
+  border: var(--borda-fina) solid var(--cor-borda);
+  border-radius: var(--raio);
+}
+
+.previaTexto {
+  block-size: var(--esp-2);
+  inline-size: 60%;
+  border-radius: var(--raio);
+  background: var(--cor-texto);
+}
+
+.previaAcentos {
+  display: flex;
+  gap: var(--esp-1);
+}
+
+.previaAcentos span {
+  flex: 1;
+  block-size: var(--esp-3);
+  border-radius: var(--raio);
+  background: var(--tom);
+}
+
+.nome {
+  font-weight: var(--peso-forte);
+  color: var(--cor-texto);
+}
+
+.descricao {
+  font-size: var(--fonte-sm);
+  color: var(--cor-texto-suave);
+}

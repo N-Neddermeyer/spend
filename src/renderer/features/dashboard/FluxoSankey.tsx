@@ -1,13 +1,27 @@
+import { useEffect, useRef, useState, type PointerEvent as EventoPonteiro } from 'react'
 import { ResponsiveContainer, Sankey } from 'recharts'
 import type { SankeyLinkProps as LinkProps, SankeyNodeProps as NodeProps } from 'recharts'
+import {
+  limitarAoGrafico,
+  paraFracao,
+  paraPixels,
+  SEM_DESLOCAMENTO,
+  type Area,
+  type Pixels,
+  type Retangulo,
+} from '../../../core/dashboard/posicao-sankey'
 import { formatarPercentual, formatarReais } from '../../../core/money'
-import type { Fluxo, IdNoFluxo } from '../../../shared/schemas/dashboard'
-import { COR_DO_NO } from './cores'
+import type { Deslocamento, Fluxo, IdNoFluxo, PersonalizacaoDashboard } from '../../../shared/schemas/dashboard'
+import { corDoNo } from './cores'
 import estilos from './DashboardPage.module.css'
 
 interface FluxoSankeyProps {
   fluxo: Fluxo
   liquido: number
+  cores: PersonalizacaoDashboard['coresSankey']
+  posicoes: PersonalizacaoDashboard['posicoesSankey']
+  // Fim do arraste de um nó (T-26): a nova posição, em fração da área do gráfico.
+  onMover: (id: IdNoFluxo, deslocamento: Deslocamento) => void
 }
 
 // Geometria do gráfico (unidades do SVG do recharts, não CSS).
@@ -20,6 +34,22 @@ interface NoComId {
   id: IdNoFluxo
   name: string
   value: number
+  // Layout do recharts: posição e tamanho (dx = largura, dy = altura).
+  x: number
+  y: number
+  dx: number
+  dy: number
+}
+
+const retangulo = ({ x, y, dx, dy }: NoComId): Retangulo => ({ x, y, largura: dx, altura: dy })
+
+interface Arraste {
+  id: IdNoFluxo
+  // Posição do nó no layout automático, para limitar o arraste à área do gráfico.
+  no: Retangulo
+  inicio: { x: number; y: number }
+  base: Pixels
+  atual: Pixels
 }
 
 // Só o que sai do Líquido é medido em "% do líquido"; o resto mostra só o valor.
@@ -30,7 +60,62 @@ function descricao(no: NoComId, valor: number, liquido: number): string {
   return `${no.name}: ${formatarReais(valor)}${percentual ? ` (${percentual} do líquido)` : ''}`
 }
 
-export default function FluxoSankey({ fluxo, liquido }: FluxoSankeyProps) {
+// Área de desenho (sem as margens, onde ficam os rótulos à direita).
+function areaDeDesenho({ largura, altura }: Area): Retangulo {
+  return {
+    x: MARGEM.left,
+    y: MARGEM.top,
+    largura: Math.max(1, largura - MARGEM.left - MARGEM.right),
+    altura: Math.max(1, altura - MARGEM.top - MARGEM.bottom),
+  }
+}
+
+export default function FluxoSankey({ fluxo, liquido, cores, posicoes, onMover }: FluxoSankeyProps) {
+  const caixa = useRef<HTMLDivElement>(null)
+  const [tamanho, setTamanho] = useState<Area>()
+  const [arraste, setArraste] = useState<Arraste>()
+
+  // O deslocamento é fração da área: precisa do tamanho real do gráfico.
+  useEffect(() => {
+    const elemento = caixa.current
+    if (!elemento) return
+    const observador = new ResizeObserver(([entrada]) => {
+      if (entrada) setTamanho({ largura: entrada.contentRect.width, altura: entrada.contentRect.height })
+    })
+    observador.observe(elemento)
+    return () => observador.disconnect()
+  }, [])
+
+  const area = tamanho && areaDeDesenho(tamanho)
+
+  // A posição salva também é limitada ao desenhar: a altura do nó muda de mês para mês.
+  function deslocamento(id: IdNoFluxo, no: Retangulo): Pixels {
+    if (arraste?.id === id) return arraste.atual
+    return area ? limitarAoGrafico(no, paraPixels(posicoes[id], area), area) : SEM_DESLOCAMENTO
+  }
+
+  // Durante o arraste o ponteiro pode sair do nó: ouve a janela até soltar.
+  useEffect(() => {
+    if (!arraste || !area) return
+    const mover = (evento: PointerEvent) => {
+      const bruto = { dx: arraste.base.dx + evento.clientX - arraste.inicio.x, dy: arraste.base.dy + evento.clientY - arraste.inicio.y }
+      setArraste({ ...arraste, atual: limitarAoGrafico(arraste.no, bruto, area) })
+    }
+    // Só grava se a posição salva mudar (clique sem arrastar, ou nó já na borda, não grava).
+    const soltar = () => {
+      setArraste(undefined)
+      const nova = paraFracao(arraste.atual, area)
+      const anterior = paraFracao(arraste.base, area)
+      if (nova.dx !== anterior.dx || nova.dy !== anterior.dy) onMover(arraste.id, nova)
+    }
+    window.addEventListener('pointermove', mover)
+    window.addEventListener('pointerup', soltar, { once: true })
+    return () => {
+      window.removeEventListener('pointermove', mover)
+      window.removeEventListener('pointerup', soltar)
+    }
+  }, [arraste, area, onMover])
+
   const indice = new Map(fluxo.nos.map(({ id }, posicao) => [id, posicao]))
   const dados = {
     nodes: fluxo.nos.map(({ id, rotulo }) => ({ id, name: rotulo })),
@@ -45,12 +130,20 @@ export default function FluxoSankey({ fluxo, liquido }: FluxoSankeyProps) {
     const no = payload as unknown as NoComId
     // O valor do nó Líquido no Sankey soma o déficit que entra nele; o rótulo mostra o líquido real.
     const valor = no.id === 'liquido' ? liquido : no.value
-    const xRotulo = x + width + AFASTAMENTO_ROTULO
+    const retanguloDoNo = { x, y, largura: width, altura: height }
+    const { dx, dy } = deslocamento(no.id, retanguloDoNo)
+    const xRotulo = x + dx + width + AFASTAMENTO_ROTULO
+    const iniciar = (evento: EventoPonteiro<SVGGElement>) => {
+      if (evento.button !== 0) return
+      evento.preventDefault()
+      const base = deslocamento(no.id, retanguloDoNo)
+      setArraste({ id: no.id, no: retanguloDoNo, inicio: { x: evento.clientX, y: evento.clientY }, base, atual: base })
+    }
     return (
-      <g>
-        <title>{descricao(no, valor, liquido)}</title>
-        <rect x={x} y={y} width={width} height={height} style={{ fill: COR_DO_NO[no.id] }} />
-        <text x={xRotulo} y={y + height / 2} className={estilos.rotuloFluxo}>
+      <g className={estilos.noFluxo} data-arrastando={arraste?.id === no.id || undefined} onPointerDown={iniciar}>
+        <title>{`${descricao(no, valor, liquido)} — arraste para mover`}</title>
+        <rect x={x + dx} y={y + dy} width={width} height={height} style={{ fill: corDoNo(no.id, cores) }} />
+        <text x={xRotulo} y={y + dy + height / 2} className={estilos.rotuloFluxo}>
           <tspan x={xRotulo} dy="-0.2em">
             {no.name}
           </tspan>
@@ -62,14 +155,19 @@ export default function FluxoSankey({ fluxo, liquido }: FluxoSankeyProps) {
     )
   }
 
+  // As pontas da ligação acompanham os nós deslocados.
   function Ligacao({ sourceX, sourceY, sourceControlX, targetX, targetY, targetControlX, linkWidth, payload }: LinkProps) {
     const destino = payload.target as unknown as NoComId
     const origem = payload.source as unknown as NoComId
+    const de = deslocamento(origem.id, retangulo(origem))
+    const para = deslocamento(destino.id, retangulo(destino))
+    const [x0, y0, x1, y1] = [sourceX + de.dx, sourceY + de.dy, targetX + para.dx, targetY + para.dy]
+    const [c0, c1] = [sourceControlX + de.dx, targetControlX + para.dx]
     return (
       <path
-        d={`M${sourceX},${sourceY} C${sourceControlX},${sourceY} ${targetControlX},${targetY} ${targetX},${targetY}`}
+        d={`M${x0},${y0} C${c0},${y0} ${c1},${y1} ${x1},${y1}`}
         className={estilos.ligacaoFluxo}
-        style={{ stroke: COR_DO_NO[destino.id], strokeWidth: Math.max(1, linkWidth) }}
+        style={{ stroke: corDoNo(destino.id, cores), strokeWidth: Math.max(1, linkWidth) }}
       >
         <title>{`${origem.name} → ${descricao(destino, payload.value, liquido)}`}</title>
       </path>
@@ -77,7 +175,7 @@ export default function FluxoSankey({ fluxo, liquido }: FluxoSankeyProps) {
   }
 
   return (
-    <div className={estilos.grafico} role="img" aria-label="Fluxo do dinheiro no mês">
+    <div ref={caixa} className={estilos.grafico} role="img" aria-label="Fluxo do dinheiro no mês">
       <ResponsiveContainer width="100%" height="100%">
         <Sankey
           data={dados}

@@ -44,3 +44,19 @@
   height: var(--icone);
   stroke-width: var(--traco);
 }
+
+/* Ação no canto (T-26): discreta até o mouse ou o foco chegar ao card. */
+.acao {
+  position: absolute;
+  top: var(--esp-3);
+  right: var(--esp-3);
+  z-index: 1;
+  opacity: 0;
+  transition: opacity var(--transicao);
+}
+
+.card:hover .acao,
+.card:focus-within .acao,
+.acao[data-visivel] {
+  opacity: 1;
+}

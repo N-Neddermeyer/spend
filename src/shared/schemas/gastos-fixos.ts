@@ -1,14 +1,9 @@
 import { z } from 'zod'
-import { idSchema, VALOR_MAXIMO } from './comum'
+import { corSchema, idSchema, VALOR_MAXIMO } from './comum'
 
 export const novaCategoriaSchema = z.object({
   nome: z.string().trim().min(1).max(40),
-  cor: z
-    .string()
-    .toLowerCase()
-    .regex(/^#[0-9a-f]{6}$/, 'Cor no formato #rrggbb')
-    .nullable()
-    .default(null),
+  cor: corSchema.nullable().default(null),
 })
 
 export const categoriaSchema = novaCategoriaSchema.extend({ id: idSchema })

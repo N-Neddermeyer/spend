@@ -106,3 +106,26 @@ describe('finanças: CDI e limite de comprometimento (T-24)', () => {
     expect(simulacao.comparacao).toMatchObject({ tipo: 'ok', valorPresente: 297189, maisBarato: 'avista', diferenca: 7189 })
   })
 })
+
+describe('personalização dos gráficos (T-26)', () => {
+  it('padrão vazio; grava cores e posições e lê de novo', async () => {
+    const handlers = criarHandlersDashboard(repositorios())
+    expect(await handlers['dashboard:obterPersonalizacao']({})).toEqual({ coresSankey: {}, posicoesSankey: {}, coresProjecao: {} })
+    const nova = {
+      coresSankey: { gastosFixos: '#ff8800' },
+      posicoesSankey: { sobra: { dx: 0.1, dy: -0.25 } },
+      coresProjecao: { positiva: '#00aa66' },
+    }
+    expect(await handlers['dashboard:definirPersonalizacao'](nova)).toEqual(nova)
+    expect(await criarHandlersDashboard(repositorios())['dashboard:obterPersonalizacao']({})).toEqual(nova)
+  })
+
+  it('o canal recusa nó desconhecido, cor fora de #rrggbb e deslocamento fora da área', () => {
+    const entrada = canais['dashboard:definirPersonalizacao'].entrada
+    const vazia = { coresSankey: {}, posicoesSankey: {}, coresProjecao: {} }
+    expect(entrada.safeParse({ ...vazia, coresSankey: { sobra: '#ABCDEF' } }).success).toBe(true)
+    expect(entrada.safeParse({ ...vazia, coresSankey: { outro: '#abcdef' } }).success).toBe(false)
+    expect(entrada.safeParse({ ...vazia, coresProjecao: { positiva: 'verde' } }).success).toBe(false)
+    expect(entrada.safeParse({ ...vazia, posicoesSankey: { sobra: { dx: 1.5, dy: 0 } } }).success).toBe(false)
+  })
+})

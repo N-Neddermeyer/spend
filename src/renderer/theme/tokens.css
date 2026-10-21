@@ -5,7 +5,8 @@
  *   --cor-texto        sobre fundo 13.1 · superfície 11.2 · superfície-2 9.0 · destaque 5.9
  *   --cor-texto-suave  sobre fundo 7.6  · superfície 6.5  · superfície-2 5.2  (não usar sobre destaque)
  */
-:root {
+:root,
+[data-tema='padrao'] {
   --cor-fundo: #17292b;
   --cor-fundo-profundo: #112022;
   --cor-superficie: #1e3538;
@@ -28,6 +29,9 @@
   --cor-violeta: #a99bf5;
   --cor-ceu: #6ab8f0;
   --cor-sobre-acento: var(--cor-fundo-profundo);
+
+  /* Controles nativos (calendário, seletor de cor) acompanham o tema. */
+  --esquema-de-cor: dark;
 
   --cor-positivo: var(--cor-menta);
   --cor-negativo: var(--cor-coral);
@@ -58,6 +62,7 @@
   --mistura-barra: 70%;
   --altura-grafico: 280px;
   --largura-seletor-mes: 240px;
+  --largura-campo-cor: 150px;
 
   --fonte: 'Inter Variable', system-ui, sans-serif;
   --peso-regular: 400;
@@ -70,6 +75,63 @@
   --altura-linha: 1.5;
 
   --transicao: 120ms ease-out;
+}
+
+/*
+ * Temas (T-26, D45): Padrão é o :root acima; Claro e Escuro trocam neutros e acentos.
+ * Seletor sem :root para a prévia do card de Configurações aplicar o tema só nela.
+ * Contraste conferido por renderer/theme/temas.test.ts (mesmos pares do comentário do topo).
+ */
+[data-tema='claro'] {
+  /* Brancos, cinzas claros e verde quase branco. */
+  --cor-fundo: #eef1f0;
+  --cor-fundo-profundo: #f6f8f7;
+  --cor-superficie: #ffffff;
+  --cor-superficie-2: #eef6f1;
+  --cor-borda: #d3dcd8;
+  --cor-destaque: #e1f0e7;
+  --cor-destaque-hover: #d2e7da;
+  --cor-texto: #18211e;
+  --cor-texto-suave: #4c5a55;
+
+  /* Acentos escurecidos: ≥ 4.5:1 sobre o card branco. */
+  --cor-ciano: #0e7180;
+  --cor-menta: #0b7a55;
+  --cor-ambar: #985600;
+  --cor-coral: #c23b22;
+  --cor-rosa: #b41c64;
+  --cor-violeta: #6b3fcf;
+  --cor-ceu: #1c66ad;
+  --cor-sobre-acento: #ffffff;
+
+  --esquema-de-cor: light;
+  --sombra: 0 12px 32px rgb(0 0 0 / 0.08);
+}
+
+[data-tema='escuro'] {
+  /* Cinzas neutros, como o modo escuro da maioria dos apps; acentos do Padrão, repetidos para
+     a miniatura não herdar os do Claro quando o app está nele. */
+  --cor-fundo: #121212;
+  --cor-fundo-profundo: #0b0b0b;
+  --cor-superficie: #1e1e1e;
+  --cor-superficie-2: #2a2a2a;
+  --cor-borda: #383838;
+  --cor-destaque: #3d3d3d;
+  --cor-destaque-hover: #4a4a4a;
+  --cor-texto: #ececec;
+  --cor-texto-suave: #a8a8a8;
+
+  --cor-ciano: #5cc8d0;
+  --cor-menta: #5ed6a8;
+  --cor-ambar: #f4b860;
+  --cor-coral: #f27c6e;
+  --cor-rosa: #ee8fb8;
+  --cor-violeta: #a99bf5;
+  --cor-ceu: #6ab8f0;
+  --cor-sobre-acento: #0b0b0b;
+
+  --esquema-de-cor: dark;
+  --sombra: 0 12px 32px rgb(0 0 0 / 0.4);
 }
 
 /* Tom de um componente: quem define data-tom recebe --tom (ui/ não conhece domínio). */

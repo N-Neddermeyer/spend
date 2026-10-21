@@ -20,7 +20,13 @@ interface Repositorios {
   transacao: <T>(fazer: () => T) => T
 }
 
-type CanaisDashboard = 'dashboard:obter' | 'dashboard:simular' | 'config:obterFinancas' | 'config:definirFinancas'
+type CanaisDashboard =
+  | 'dashboard:obter'
+  | 'dashboard:simular'
+  | 'dashboard:obterPersonalizacao'
+  | 'dashboard:definirPersonalizacao'
+  | 'config:obterFinancas'
+  | 'config:definirFinancas'
 
 // Só junta os dados dos repositórios; todo cálculo é do core (resumo, fluxo, projeção, simulação e limite).
 export function criarHandlersDashboard(repositorios: Repositorios): Pick<Handlers, CanaisDashboard> {
@@ -57,6 +63,11 @@ export function criarHandlersDashboard(repositorios: Repositorios): Pick<Handler
     // "Posso comprar?" (T-23): só lê, nada é gravado.
     'dashboard:simular': ({ competencia, compra, precoAVista }) =>
       simularCompra(dadosFinanceiros(), compra, competencia, { financas: financas(), precoAVista }),
+    'dashboard:obterPersonalizacao': () => repositorios.config.ler('personalizacaoDashboard'),
+    'dashboard:definirPersonalizacao': (personalizacao) => {
+      repositorios.config.gravar('personalizacaoDashboard', personalizacao)
+      return repositorios.config.ler('personalizacaoDashboard')
+    },
     'config:obterFinancas': () => financas(),
     // As três juntas: ou grava tudo, ou nada.
     'config:definirFinancas': (novas) =>

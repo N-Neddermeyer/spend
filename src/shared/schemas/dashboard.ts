@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { corSchema } from './comum'
 import { ESCALA_PONTOS_BASE } from './impostos'
 import { salarioRecebidoSchema } from './renda'
 
@@ -33,8 +34,21 @@ export const dashboardSchema = z.object({
   alertaLimite: alertaLimiteSchema.nullable(),
 })
 
+// Gráficos do Dashboard editados pela engrenagem (T-26, D45). Cor ausente = acento do tema.
+// Deslocamento do nó do Sankey em fração da área do gráfico (vale em qualquer tamanho de janela).
+export const deslocamentoSchema = z.object({ dx: z.number().min(-1).max(1), dy: z.number().min(-1).max(1) })
+export const BARRAS_DA_PROJECAO = ['positiva', 'negativa'] as const
+export const personalizacaoDashboardSchema = z.object({
+  coresSankey: z.partialRecord(idNoFluxoSchema, corSchema),
+  posicoesSankey: z.partialRecord(idNoFluxoSchema, deslocamentoSchema),
+  coresProjecao: z.partialRecord(z.enum(BARRAS_DA_PROJECAO), corSchema),
+})
+
 export type ResumoMes = z.infer<typeof resumoMesSchema>
 export type IdNoFluxo = z.infer<typeof idNoFluxoSchema>
 export type Fluxo = z.infer<typeof fluxoSchema>
 export type AlertaLimite = z.infer<typeof alertaLimiteSchema>
 export type Dashboard = z.infer<typeof dashboardSchema>
+export type Deslocamento = z.infer<typeof deslocamentoSchema>
+export type BarraDaProjecao = (typeof BARRAS_DA_PROJECAO)[number]
+export type PersonalizacaoDashboard = z.infer<typeof personalizacaoDashboardSchema>

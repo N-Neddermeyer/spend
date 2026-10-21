@@ -7,6 +7,7 @@ import { Pagina } from '../../ui/Pagina'
 import { CartaoCotacoes } from './CartaoCotacoes'
 import { CartaoFinancas } from './CartaoFinancas'
 import { CartaoSegredo } from './CartaoSegredo'
+import { CartaoTema } from './CartaoTema'
 import estilos from './ConfigPage.module.css'
 
 function situacaoDoAgente(status?: StatusAgente): string {
@@ -59,6 +60,7 @@ export default function ConfigPage() {
   return (
     <Pagina titulo="Configurações">
       <div className={estilos.coluna}>
+        <CartaoTema />
         <CartaoFinancas />
         <CartaoCotacoes />
         <ChaveOllama />

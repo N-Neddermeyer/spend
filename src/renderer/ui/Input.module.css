@@ -16,7 +16,7 @@
   border-radius: var(--raio);
   padding: var(--esp-2) var(--esp-3);
   font: inherit;
-  color-scheme: dark;
+  color-scheme: var(--esquema-de-cor);
   transition:
     border-color var(--transicao),
     box-shadow var(--transicao);

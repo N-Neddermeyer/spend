@@ -26,6 +26,7 @@ import { criarHandlersGastosFixos } from './ipc/gastos-fixos'
 import { criarHandlersParcelados } from './ipc/parcelados'
 import { registrarHandlers } from './ipc/index'
 import { criarHandlersRenda } from './ipc/renda'
+import { criarHandlersTema } from './ipc/tema'
 import { criarHandlersWishlist } from './ipc/wishlist'
 
 const DEV_SERVER = process.env['ELECTRON_RENDERER_URL']
@@ -112,6 +113,7 @@ app
       ...criarHandlersParcelados(repositorios),
       ...criarHandlersDashboard({ ...repositorios, transacao: (fazer) => banco.transaction(fazer)() }),
       ...criarHandlersCotacao({ tokenApify, cotar }),
+      ...criarHandlersTema(repositorios),
       ...criarHandlersWishlist({
         ...repositorios,
         cotar,

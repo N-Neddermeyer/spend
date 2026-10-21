@@ -3,7 +3,8 @@ import { lazy, Suspense } from 'react'
 import { ehCompetencia, formatarCompetencia } from '../../../core/competencia'
 import { formatarPercentual } from '../../../core/money'
 import { formatarPontosBase } from '../../../core/percentual'
-import type { AlertaLimite, ResumoMes } from '../../../shared/schemas/dashboard'
+import { BARRAS_DA_PROJECAO, type AlertaLimite, type Dashboard, type ResumoMes } from '../../../shared/schemas/dashboard'
+import { Button } from '../../ui/Button'
 import { Card } from '../../ui/Card'
 import { Input } from '../../ui/Input'
 import layout from '../../ui/layout.module.css'
@@ -12,9 +13,13 @@ import { Aviso, MensagemErro } from '../../ui/Mensagem'
 import { Money } from '../../ui/Money'
 import { Pagina } from '../../ui/Pagina'
 import { AvisosDaWishlist } from './AvisosDaWishlist'
+import { CartaoEditavel } from './CartaoEditavel'
+import { TOKEN_DA_BARRA, TOKEN_DO_NO } from './cores'
 import estilos from './DashboardPage.module.css'
+import { PainelDeCores } from './PainelDeCores'
 import { ProjecaoChart } from './ProjecaoChart'
 import { useDashboard } from './useDashboard'
+import { usePersonalizacao, type Personalizacao } from './usePersonalizacao'
 
 // recharts é pesado: só o Sankey sai do chunk inicial (o Dashboard abre o app).
 const FluxoSankey = lazy(() => import('./FluxoSankey'))
@@ -74,9 +79,99 @@ function Cards({ resumo }: { resumo: ResumoMes }) {
   )
 }
 
+const ROTULO_DA_BARRA = { positiva: 'Sobra', negativa: 'Déficit' } as const
+
+// Sankey com engrenagem (T-26): cor de cada nó do mês (nós novos, como o Déficit, entram
+// na lista quando aparecem) e nós arrastáveis.
+function GraficoDoFluxo({ dados, personalizacao }: { dados: Dashboard; personalizacao: Personalizacao }) {
+  const { personalizacao: atual, visualizar, salvar, erro } = personalizacao
+  const comCor = (id: string, cor: string) => ({ ...atual, coresSankey: { ...atual.coresSankey, [id]: cor } })
+  const titulo = `Para onde vai o dinheiro em ${formatarCompetencia(dados.resumo.competencia)}`
+  if (dados.fluxo.ligacoes.length === 0)
+    return (
+      <Card titulo={titulo}>
+        <Aviso>Nada para mostrar neste mês.</Aviso>
+      </Card>
+    )
+  return (
+    <CartaoEditavel
+      titulo={titulo}
+      painel={(fechar) => (
+        <PainelDeCores
+          campos={dados.fluxo.nos.map(({ id, rotulo }) => ({ chave: id, rotulo, cor: atual.coresSankey[id], token: TOKEN_DO_NO[id] }))}
+          erro={erro}
+          onVisualizar={(id, cor) => visualizar(comCor(id, cor))}
+          onConfirmar={(id, cor) => void salvar(comCor(id, cor))}
+          temCores={Object.keys(atual.coresSankey).length > 0}
+          onRestaurarCores={() => void salvar({ ...atual, coresSankey: {} })}
+          extras={
+            Object.keys(atual.posicoesSankey).length > 0 && (
+              <Button variante="discreto" onClick={() => void salvar({ ...atual, posicoesSankey: {} })}>
+                Restaurar layout
+              </Button>
+            )
+          }
+          onFechar={() => {
+            visualizar(undefined)
+            fechar()
+          }}
+        />
+      )}
+    >
+      <LimiteDeErro mensagem="Não foi possível carregar o gráfico.">
+        <Suspense fallback={<div className={estilos.grafico} />}>
+          <FluxoSankey
+            fluxo={dados.fluxo}
+            liquido={dados.resumo.liquido}
+            cores={atual.coresSankey}
+            posicoes={atual.posicoesSankey}
+            onMover={(id, deslocamento) =>
+              void salvar({ ...atual, posicoesSankey: { ...atual.posicoesSankey, [id]: deslocamento } })
+            }
+          />
+        </Suspense>
+      </LimiteDeErro>
+      <span className={layout.nota}>Arraste os blocos para reorganizar o gráfico.</span>
+    </CartaoEditavel>
+  )
+}
+
+// Projeção com engrenagem (T-26): cor das barras de sobra e de déficit.
+function GraficoDaProjecao({ meses, personalizacao }: { meses: ResumoMes[]; personalizacao: Personalizacao }) {
+  const { personalizacao: atual, visualizar, salvar, erro } = personalizacao
+  const comCor = (barra: string, cor: string) => ({ ...atual, coresProjecao: { ...atual.coresProjecao, [barra]: cor } })
+  return (
+    <CartaoEditavel
+      titulo="Sobra projetada (12 meses)"
+      painel={(fechar) => (
+        <PainelDeCores
+          campos={BARRAS_DA_PROJECAO.map((barra) => ({
+            chave: barra,
+            rotulo: ROTULO_DA_BARRA[barra],
+            cor: atual.coresProjecao[barra],
+            token: TOKEN_DA_BARRA[barra],
+          }))}
+          erro={erro}
+          onVisualizar={(barra, cor) => visualizar(comCor(barra, cor))}
+          onConfirmar={(barra, cor) => void salvar(comCor(barra, cor))}
+          temCores={Object.keys(atual.coresProjecao).length > 0}
+          onRestaurarCores={() => void salvar({ ...atual, coresProjecao: {} })}
+          onFechar={() => {
+            visualizar(undefined)
+            fechar()
+          }}
+        />
+      )}
+    >
+      <ProjecaoChart meses={meses} cores={atual.coresProjecao} />
+    </CartaoEditavel>
+  )
+}
+
 export default function DashboardPage() {
   const dashboard = useDashboard()
   const { dados } = dashboard
+  const personalizacao = usePersonalizacao()
 
   return (
     <Pagina titulo="Dashboard">
@@ -112,22 +207,10 @@ export default function DashboardPage() {
           )}
           <AvisosDaWishlist />
           <div className={estilos.bloco}>
-            <Card titulo={`Para onde vai o dinheiro em ${formatarCompetencia(dados.resumo.competencia)}`}>
-              {dados.fluxo.ligacoes.length === 0 ? (
-                <Aviso>Nada para mostrar neste mês.</Aviso>
-              ) : (
-                <LimiteDeErro mensagem="Não foi possível carregar o gráfico.">
-                  <Suspense fallback={<div className={estilos.grafico} />}>
-                    <FluxoSankey fluxo={dados.fluxo} liquido={dados.resumo.liquido} />
-                  </Suspense>
-                </LimiteDeErro>
-              )}
-            </Card>
+            <GraficoDoFluxo dados={dados} personalizacao={personalizacao} />
           </div>
           <div className={estilos.bloco}>
-            <Card titulo="Sobra projetada (12 meses)">
-              <ProjecaoChart meses={dados.projecao} />
-            </Card>
+            <GraficoDaProjecao meses={dados.projecao} personalizacao={personalizacao} />
           </div>
         </>
       )}

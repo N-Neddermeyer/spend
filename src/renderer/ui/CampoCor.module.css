@@ -1,0 +1,52 @@
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-1);
+}
+
+.rotulo {
+  font-size: var(--fonte-sm);
+  color: var(--cor-texto-suave);
+}
+
+.linha {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.seletor {
+  inline-size: var(--icone-chip);
+  block-size: var(--icone-chip);
+  padding: 0;
+  border: var(--borda-fina) solid var(--cor-borda);
+  border-radius: var(--raio);
+  background: none;
+  cursor: pointer;
+  color-scheme: var(--esquema-de-cor);
+}
+
+.seletor:focus-visible {
+  outline: var(--borda-acento) solid var(--cor-ciano);
+  outline-offset: var(--borda-fina);
+}
+
+.hex {
+  font-size: var(--fonte-sm);
+  color: var(--cor-texto);
+}
+
+/* Texto, não coral: o aviso continua legível com a cor que o provoca. */
+.aviso {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-1);
+  font-size: var(--fonte-sm);
+  color: var(--cor-texto);
+}
+
+.aviso svg {
+  flex: none;
+  inline-size: var(--fonte-md);
+  block-size: var(--fonte-md);
+}
