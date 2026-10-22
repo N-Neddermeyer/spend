@@ -55,6 +55,12 @@ export function bateComBusca(titulo: string, termos: string[]): boolean {
   return termos.length > 0 && termos.every((termo) => termoPresente(termo, palavras))
 }
 
+// Quantos termos da busca o título tem: ordena os cards antes de abrir (o card traz título curto).
+export function termosEmComum(titulo: string, termos: string[]): number {
+  const palavras = normalizar(titulo)
+  return termos.filter((termo) => termoPresente(termo, palavras)).length
+}
+
 export interface ResumoCotacao {
   encontradas: number
   // As que entram nas estatísticas, da mais barata para a mais cara.
@@ -78,10 +84,29 @@ export function semRepetidas(ofertas: Oferta[]): Oferta[] {
   })
 }
 
+// No máximo 3 ofertas do Mercado Livre consideradas (D46): ele repete o mesmo produto em vários vendedores.
+export const MAXIMO_MERCADO_LIVRE = 3
+
+function eMercadoLivre({ loja, url }: Oferta): boolean {
+  // "Mercado Livre" ou "mercadolivre.com.br", conforme o painel.
+  if (normalizar(loja).join('').includes('mercadolivre')) return true
+  try {
+    return url !== null && /(^|\.)mercadoli[vb]re\.com(\.br)?$/.test(new URL(url).hostname)
+  } catch {
+    return false
+  }
+}
+
+// Mantém só as 3 primeiras ofertas do Mercado Livre, na ordem em que chegaram.
+export function limitarMercadoLivre(ofertas: Oferta[]): Oferta[] {
+  let vistas = 0
+  return ofertas.filter((oferta) => !eMercadoLivre(oferta) || ++vistas <= MAXIMO_MERCADO_LIVRE)
+}
+
 // `aceitas`: as que valem para a especificação (pelos termos, D34, ou conferidas pelo LLM, T-20).
-// Fora da curva (IQR) e estatísticas ficam com o core.
+// Limite do Mercado Livre, fora da curva (IQR) e estatísticas ficam com o core.
 export function resumirAceitas(encontradas: number, aceitas: Oferta[]): ResumoCotacao {
-  const agregado = agregar(aceitas)
+  const agregado = agregar(limitarMercadoLivre(aceitas))
   if (!agregado)
     return { encontradas, ofertas: [], foraDaCurva: [], media: null, mediana: null, maximo: null, maisBarata: null, baixaConfianca: true }
   const { ofertas, foraDaCurva, media, mediana, maximo, baixaConfianca } = agregado

@@ -58,6 +58,7 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` concluída · `[-]` cancela
 | D43 | CDI e limite (T-24, escolhas do usuário) | Em Configurações (card "Simulação de compras"): CDI anual e "rende % do CDI" (padrão 100%), sem IR, e limite de parcelas em % do **líquido** (gastos fixos fora), todos em pontos-base em `config` (`cdi_anual`, `percentual_do_cdi`, `limite_parcelas`); sem CDI cadastrado não há comparação (a tela pede o CDI) e sem limite (padrão) não há alerta. Valor presente (`core/simulacao/valor-presente.ts`): taxa mensal equivalente (1 + CDI × %)^(1/12) − 1; a 1ª parcela e o preço à vista valem no mês da compra, a k-ésima parcela é descontada por k − 1 meses; fator em float (não é dinheiro) e um só arredondamento no total. Na simulação, só compra parcelada é comparada, com "preço à vista" opcional (vazio = o total, parcelado sem juros). Limite (`core/limites.ts`): passa quando parcelas × 10.000 > limite × líquido (exato em inteiros; no limite exato não passa); mês sem tabela não alerta; sem líquido, qualquer parcela passa. O percentual mostrado é arredondado para cima (acima do limite nunca aparece igual a ele). Alerta no Dashboard para o mês selecionado e, na simulação, o primeiro mês acima do limite sem e com a compra (o texto diz quando já passava sem ela). As três configurações são gravadas numa transação. `liquidoDesconhecido` em `core/dashboard/resumo.ts` (2º uso) | proposta |
 | D44 | Re-cotação e queda (T-25, escolhas do usuário) | Nada roda sozinho: ao abrir o app o Dashboard mostra o card "Wishlist" (cotações defasadas e quedas) e a Wishlist mostra "N itens com cotação defasada" com o botão **Re-cotar agora**. Defasada = item desejado cuja última cotação tem **20 dias** ou mais (dias inteiros desde `consultado_em`); queda = mediana da última cotação **mais de 10%** abaixo da mediana da cotação anterior do mesmo item, só se as duas usaram a mesma busca (refinar o item muda o produto; o histórico mostra "busca diferente da anterior") (conta exata em inteiros, no limiar exato não alerta; percentual mostrado arredondado para cima). Os dois em `config` (`dias_para_recotar`, `queda_minima` em pontos-base), editáveis no card "Re-cotação" de Configurações. Canal `wishlist:recotar`: confere o Ollama antes (`verificar`, até 10 s) e devolve `sem-ollama` sem buscar nada; senão re-cota os defasados um por vez (uma janela oculta do Google), na ordem da lista, pelo mesmo caminho do "Cotar" (especificação salva, conferência pelo LLM); erro de um item (sem ofertas, item mudou) fica no resultado e o próximo segue. `wishlist:listar` passa a trazer `defasada` e `queda` (calculados no main, só para desejados); o histórico mostra a variação da mediana contra a cotação anterior. Botão "Cotar" vira "Re-cotar" em item com cotação. Linha do item na Wishlist: texto em cima e ações embaixo (6 botões espremiam o texto) e grade com `minmax(0, …)` (sem rolagem horizontal) | proposta |
 | D45 | Temas e gráficos editáveis (T-26, pedido do usuário) | Substitui o plano de editar todos os tokens. **Temas:** Padrão (`:root`, o original), Claro (brancos, cinzas claros e verde quase branco; acentos escurecidos para ≥ 4,5:1 sobre o card branco e texto do botão branco) e Escuro (cinzas neutros #121212/#1e1e1e; acentos do Padrão), todos em tokens.css como `[data-tema='…']` sem `:root` (as miniaturas do card "Tema" aplicam o tema só nelas). Escolha em Configurações, gravada em `config.tema` e aplicada no `<html>` antes do 1º desenho; `--esquema-de-cor` deixa os controles nativos claros no Claro. **Gráficos:** engrenagem no canto (ação do `Card`), visível com mouse em cima, clique ou foco; painel embaixo do gráfico com uma cor por nó do mês (a ligação segue o nó de destino, como antes) ou por barra (sobra e déficit), gravada ao fechar o seletor, e "Restaurar cores"; contraste abaixo de 3:1 sobre o card só avisa. Nós do Sankey arrastáveis, limitados à área de desenho (`core/dashboard/posicao-sankey.ts`), com o deslocamento gravado em fração da área (vale em qualquer tamanho de janela) e "Restaurar layout". Tudo em `config.personalizacao_dashboard` (`coresSankey`, `posicoesSankey`, `coresProjecao`); cor ausente = acento do tema, então trocar de tema muda só o que não foi escolhido | proposta |
+| D46 | Ofertas da busca no Google Shopping (bugfix pedido pelo usuário em 2026-10-22) | Substitui a leitura do texto da página (D4), que pegava a seção "Produtos Patrocinados" e dava a toda oferta o link da busca. **Sem patrocinados:** só os cards orgânicos visíveis (`[data-pv][jsaction]` fora dos cards de anúncio `data-dtld`). **Quais abrir:** a grade mistura carrosséis (ex.: "Opções em alta", produtos vistos antes na sessão); espera a quantidade de cards parar de crescer e abre os 12 com mais termos da busca no título (`termosEmComum`), sem repetidos, empate pela ordem da página. **Ofertas:** cada card clicado abre o painel com as lojas; cada loja vira uma oferta (loja, preço, título da loja), cerca de 12 s de cliques. **Link direto:** o `/goto` do Google do painel é resolvido pelo 302 (sem abrir a página) até a página do produto na loja; sem destino https fora do Google, a oferta fica sem link. A Apify só traz link do Google Shopping, então as ofertas dela ficam sem link. **Mercado Livre:** no máximo 3 ofertas consideradas (pelo nome da loja ou pelo domínio), as primeiras na ordem da busca. O corte fica no core (`resumirAceitas`), depois do filtro por termos ou da conferência do assistente, para as que não batem com a busca não ocuparem a vaga | proposta |
 
 ---
 
@@ -269,8 +270,18 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` concluída · `[-]` cancela
 - **Depende de:** D4
 - **Aceite:**
   - Cotação real pela tela (conferida em 2026-10-08: "Brastemp BRM54JB" → 52 ofertas, 2 com todos os termos, média R$ 3.590,32, mais barata Amazon R$ 3.137,30).
-  - Testes sem rede: texto real do Google e resposta real da Apify gravados em `fixtures/` (sem dados de localização).
+  - Testes sem rede: texto real do Google e resposta real da Apify gravados em `fixtures/` (sem dados de localização). O texto do Google saiu na T-18b (D46): a busca passou a ler os painéis.
   - O token da Apify não aparece em texto no banco nem no repositório.
+
+### T-18b · Busca sem patrocinados e com link da loja (bugfix pedido pelo usuário)
+- [x] Concluída
+- **Objetivo:** a cotação não usa a seção "Produtos Patrocinados", considera no máximo 3 ofertas do Mercado Livre e o link de cada oferta considerada abre a página do produto na loja, não o Google Shopping (D46).
+- **Arquivos:** `src/agent/search/google-shopping.ts`, `ofertas.ts` + `.test.ts`, `links-diretos.ts` + `.test.ts`, `fixtures/google-shopping-paineis-geladeira-brastemp-375.json` (substitui o `.txt` da D4), `src/core/cotacao/cotacao.ts` + `.test.ts` (`termosEmComum`, `limitarMercadoLivre`)
+- **Depende de:** T-18, T-18a
+- **Aceite:**
+  - Testes sem rede com cards e painéis reais gravados em 2026-10-22 (sem cidade, distância nem os tokens do `/goto`).
+  - Pelo app em 2026-10-22 (`cotacao:pesquisar` "geladeira brastemp frost free 375 litros", sessão real da busca): a primeira versão abria os 12 primeiros cards, que eram de um carrossel de French Door 559 L (0 aceitas). Com a ordenação e a espera da grade, os cards abertos foram os da grade da busca, em 22–26 s: 15–17 ofertas, 9–10 com todos os termos, nenhuma patrocinada, todos os links de loja (casasbahia.com.br, leroymerlin.com.br, amazon.com.br, americanas.com.br, efacil.com.br, kwara.com.br…). Numa rodada com 5 ofertas do Mercado Livre nos painéis, ficaram 3.
+  - Não foi possível conferir pelo teste automático se as páginas das lojas abrem: as lojas barram janelas automatizadas (403/ERR_FAILED). Os links são o destino do redirecionamento do próprio Google.
 
 ### T-19 · Agente: desambiguação e especificação
 - [x] Concluída
@@ -369,11 +380,22 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` concluída · `[-]` cancela
 ### T-27 · Auditoria final
 - [ ] Concluída
 - **Objetivo:** repetir a T-15 com o app completo.
-- **Arquivos:** `PLAN.md`, `electron-builder.yml`
+- **Arquivos:** `PLAN.md` (`electron-builder.yml` conferido, sem mudança)
 - **Depende de:** T-22, T-25, T-26
 - **Aceite:**
   - As metas do SPEC §1.4 são cumpridas.
   - O instalador funciona numa máquina sem Node.
+- **Medição (2026-10-21, build de produção empacotado, `dist/win-unpacked/SPEND.exe`, mesmo método da T-15, exceto onde indicado):**
+
+  | Métrica | Meta | Medido | T-15 | Como |
+  |---|---|---|---|---|
+  | JS do renderer (gzip) | ≤ 350 KB | 308,5 KiB (315.941 B) — inicial 162,6 + Sankey lazy 120,1 + telas 25,9 KiB (Wishlist 12,4) | 246,5 KiB | `gzip -9` de cada `out/renderer/assets/*.js` |
+  | Abertura a frio até o dashboard | ≤ 2 s | 0,66 s na 1ª execução; 0,42–0,47 s nas 4 seguintes | 0,70 s | do `Start-Process` até a janela visível (`MainWindowHandle`, mostrada no `ready-to-show`). Banco real com dados; os dados do dashboard chegam pelo IPC logo depois. Arquivos no cache do sistema logo após o build |
+  | RAM em repouso | ≤ 200 MB | 157 MB | 115 MB | soma do *working set* privado dos 4 processos, 20 s após abrir (bruto: 411 MB) |
+  | Dependências de produção | ≤ 10 | 7 (as mesmas da T-15) | 7 | `dependencies` do `package.json`, conferido com `npm ls --omit=dev --depth=0` |
+
+  Nenhuma meta estourou. Instalador NSIS: 97 MB; `app.asar`: 62 MB. O bundle inicial cresceu 43,5 KiB desde a T-15, quase todo antes da T-26 (build do bbb32d8: 155,2 KiB); o zod (validação dos formulários) já ia no bundle inicial. A margem de JS é de 34.059 B (~33 KiB, lendo a meta como 350.000 B): a próxima feature grande no renderer deve ir para um chunk `lazy`. Regras do §1.4 conferidas: nenhuma lib proibida, nenhum `createContext`, telas fora do dashboard e o Sankey com `React.lazy`. Typecheck, lint e 458 testes OK.
+- **Sem Node (2026-10-21):** o `SPEND.exe` empacotado, aberto com `PATH` só com `C:\Windows` (sem `node` acessível), abriu o dashboard com os dados do banco real (better-sqlite3 do `app.asar.unpacked`) e o Sankey. Falta instalar o `SPEND Setup 0.1.0.exe` numa máquina limpa, sem Node e sem o projeto, para fechar o aceite. O instalador não tem certificado de assinatura configurado: o SmartScreen deve avisar "Editor desconhecido" (Mais informações → Executar assim mesmo), o que não é falha.
 
 ---
 

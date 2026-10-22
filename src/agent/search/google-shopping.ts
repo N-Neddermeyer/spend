@@ -1,5 +1,6 @@
 import { BrowserWindow, session, type Session } from 'electron'
-import { ofertasDoTextoGoogle } from './ofertas'
+import { comLinksDiretos } from './links-diretos'
+import { cardsParaAbrir, ofertasDosPaineisGoogle } from './ofertas'
 import { ErroDeBusca, type SearchProvider } from './search-provider'
 
 // Sessão própria e persistente: cookies (e a liberação de um captcha resolvido) valem para as
@@ -13,8 +14,11 @@ const DOMINIOS_PERMITIDOS = /^https:\/\/(www\.)?google\.com(\.br)?\//
 const ESPERA_INICIO_MS = 2500
 const ESPERA_CAPTCHA_MS = 120_000
 const ESPERA_CARREGAR_MS = 20_000
-const ESPERA_PRECOS_MS = 15_000
+const ESPERA_CARDS_MS = 15_000
 const ESPERA_SCRIPT_MS = 5_000
+const CARDS_LIDOS = 12
+const ESPERA_PAINEL_MS = 3_000
+const ESPERA_PAINEIS_MS = 25_000
 const INTERVALO_MS = 500
 const TAMANHO_CAPTCHA = { width: 480, height: 640 }
 
@@ -72,6 +76,8 @@ function criarJanela(): BrowserWindow {
       contextIsolation: true,
       nodeIntegration: false,
       webSecurity: true,
+      // Oculta, a página teria os timers freados e a espera pelos painéis passaria do prazo.
+      backgroundThrottling: false,
     },
   })
   janela.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
@@ -109,16 +115,53 @@ function resolverCaptcha(janela: BrowserWindow): Promise<void> {
   })
 }
 
-// A lista de produtos é montada por JavaScript depois do carregamento; espera aparecer algum preço.
-async function textoComPrecos(janela: BrowserWindow): Promise<string> {
-  const limite = Date.now() + ESPERA_PRECOS_MS
-  let texto = ''
+// Cards orgânicos visíveis da grade. Os patrocinados ("Produtos Patrocinados") são os cards com
+// data-dtld e ficam de fora; a cópia oculta de cada card (sem painel) não tem área na tela.
+const CARDS_ORGANICOS = `[...document.querySelectorAll('[data-pv][jsaction]')]
+  .filter((card) => !card.closest('[data-dtld]') && card.getClientRects().length > 0 && card.innerText.includes('R$'))`
+
+const LISTAR_CARDS = `${CARDS_ORGANICOS}.map((card) => card.innerText)`
+
+// A grade é montada por JavaScript depois do carregamento, um carrossel de cada vez: espera
+// aparecer algum card e a quantidade parar de crescer, para não escolher só entre os primeiros.
+async function cardsCarregados(janela: BrowserWindow): Promise<unknown> {
+  const limite = Date.now() + ESPERA_CARDS_MS
+  let anterior = -1
+  let cards: unknown = []
   while (Date.now() < limite) {
-    texto = String(await comPrazo(janela.webContents.executeJavaScript('document.body ? document.body.innerText : ""'), ESPERA_SCRIPT_MS))
-    if (texto.includes('R$')) return texto
+    cards = await comPrazo(janela.webContents.executeJavaScript(LISTAR_CARDS), ESPERA_SCRIPT_MS)
+    const quantidade = Array.isArray(cards) ? cards.length : 0
+    if (quantidade > 0 && quantidade === anterior) return cards
+    anterior = quantidade
     await esperar(INTERVALO_MS)
   }
-  return texto
+  return cards
+}
+
+// Roda na página: clica nos cards escolhidos e lê as ofertas do painel que abre (links /goto).
+function lerPaineis(escolhidos: number[]): string {
+  return `(async () => {
+  const esperar = (ms) => new Promise((resolver) => setTimeout(resolver, ms))
+  const limite = Date.now() + ${ESPERA_PAINEIS_MS - ESPERA_SCRIPT_MS}
+  const cards = ${CARDS_ORGANICOS}
+  const lidos = []
+  // Perto do prazo devolve o que já leu, em vez de perder tudo no estouro.
+  for (const posicao of ${JSON.stringify(escolhidos)}) {
+    const card = cards[posicao]
+    if (Date.now() > limite) break
+    if (!card) continue
+    const antes = new Set([...document.querySelectorAll('a[href*="/goto?"]')].map((a) => a.href))
+    card.click()
+    let links = []
+    const prazo = Math.min(Date.now() + ${ESPERA_PAINEL_MS}, limite)
+    while (links.length === 0 && Date.now() < prazo) {
+      await esperar(100)
+      links = [...document.querySelectorAll('a[href*="/goto?"]')].filter((a) => !antes.has(a.href) && a.innerText.includes('R$'))
+    }
+    lidos.push({ texto: card.innerText, links: links.map((a) => ({ texto: a.innerText, href: a.href })) })
+  }
+  return lidos
+})()`
 }
 
 async function buscarNoGoogleShopping(termo: string) {
@@ -136,7 +179,10 @@ async function buscarNoGoogleShopping(termo: string) {
       await resolverCaptcha(janela)
       janela.hide()
     }
-    return ofertasDoTextoGoogle(await textoComPrecos(janela), url)
+    // A grade mistura carrosséis (ex.: "Opções em alta", vistos antes): abre só os cards mais parecidos com a busca.
+    const escolhidos = cardsParaAbrir(await cardsCarregados(janela), termo, CARDS_LIDOS)
+    const lidos: unknown = await comPrazo(janela.webContents.executeJavaScript(lerPaineis(escolhidos)), ESPERA_PAINEIS_MS)
+    return await comLinksDiretos(ofertasDosPaineisGoogle(lidos))
   } finally {
     if (!janela.isDestroyed()) janela.destroy()
   }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Oferta } from '../../shared/schemas/cotacao'
-import { bateComBusca, precoDoTexto, resumirCotacao, termosDaBusca } from './cotacao'
+import { bateComBusca, limitarMercadoLivre, MAXIMO_MERCADO_LIVRE, precoDoTexto, resumirCotacao, termosDaBusca, termosEmComum } from './cotacao'
 
 const NBSP = ' '
 const oferta = (titulo: string, preco: number, loja = 'Loja'): Oferta => ({ titulo, loja, preco, url: null })
@@ -53,6 +53,47 @@ describe('termosDaBusca e bateComBusca', () => {
 
   it('busca vazia ou só com palavras de ligação não aceita nada', () => {
     expect(bateComBusca('Geladeira', termosDaBusca('de com para'))).toBe(false)
+  })
+})
+
+describe('termosEmComum', () => {
+  const termos = termosDaBusca('geladeira brastemp frost free 375 litros')
+
+  it('conta os termos da busca no título, com as mesmas regras do filtro', () => {
+    expect(termosEmComum('Geladeira Brastemp Frost Free Duplex 375 Litros', termos)).toBe(6)
+    expect(termosEmComum('Geladeira BRO85ME Frost Free French Door Brastemp', termos)).toBe(4)
+    // "385L" tem a unidade (l), mas não o número 375.
+    expect(termosEmComum('Geladeira Brastemp 385L', termos)).toBe(3)
+  })
+
+  it('título vazio ou busca sem termos dá zero', () => {
+    expect(termosEmComum('', termos)).toBe(0)
+    expect(termosEmComum('Geladeira', [])).toBe(0)
+  })
+})
+
+describe('limitarMercadoLivre (D46)', () => {
+  const de = (loja: string, preco: number, url: string | null = null): Oferta => ({ titulo: 'Geladeira 375L', loja, preco, url })
+
+  it(`mantém só as ${MAXIMO_MERCADO_LIVRE} primeiras do Mercado Livre, na ordem em que chegaram`, () => {
+    const ofertas = [de('Mercado Livre', 1), de('Magalu', 2), de('Mercado Livre', 3), de('mercado livre - Loja X', 4), de('mercadolivre.com.br', 5)]
+    expect(limitarMercadoLivre(ofertas).map(({ preco }) => preco)).toEqual([1, 2, 3, 4])
+  })
+
+  it('reconhece o Mercado Livre também pelo link', () => {
+    const ofertas = [1, 2, 3, 4].map((preco) => de('Loja Oficial Brastemp', preco, 'https://produto.mercadolivre.com.br/MLB-123'))
+    expect(limitarMercadoLivre(ofertas)).toHaveLength(MAXIMO_MERCADO_LIVRE)
+    expect(limitarMercadoLivre([de('Loja', 1, 'https://mercadolivre.com.br.golpe.com/x'), de('Loja', 2, 'não é url')])).toHaveLength(2)
+  })
+
+  it('o corte vale para as consideradas: as que não batem com a busca não ocupam a vaga', () => {
+    const ofertas = [
+      ...[1, 2, 3].map((preco) => ({ ...de('Mercado Livre', 200000 + preco), titulo: 'Geladeira Consul 300L' })),
+      ...[4, 5, 6, 7].map((preco) => ({ ...de('Mercado Livre', 250000 + preco), titulo: `Geladeira Brastemp 375L modelo ${preco}` })),
+    ]
+    const resumo = resumirCotacao(ofertas, 'geladeira brastemp 375 litros')
+    expect(resumo.encontradas).toBe(7)
+    expect([...resumo.ofertas, ...resumo.foraDaCurva].map(({ preco }) => preco).sort()).toEqual([250004, 250005, 250006])
   })
 })
 
