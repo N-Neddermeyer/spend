@@ -13,7 +13,14 @@ export const resumoMesSchema = salarioRecebidoSchema.extend({
   sobra: centavos,
 })
 
-export const idNoFluxoSchema = z.enum(['bruto', 'impostos', 'liquido', 'deficit', 'gastosFixos', 'parcelas', 'sobra'])
+export const idBaseDoFluxoSchema = z.enum(['bruto', 'impostos', 'liquido', 'deficit', 'gastosFixos', 'parcelas', 'sobra'])
+// Ramos dos Gastos fixos e das Parcelas: um nó por gasto ou parcelado (pelo id) e "outros" para o resto.
+export const GRUPOS_DO_FLUXO = ['gastosFixos', 'parcelas'] as const
+// O templateLiteral dá o tipo; a regex recusa id 0, negativo, com zero à esquerda ou com mais de 15 dígitos.
+export const idItemDoFluxoSchema = z
+  .templateLiteral([z.enum(GRUPOS_DO_FLUXO), ':', z.union([z.number(), z.literal('outros')])])
+  .refine((id) => /^(gastosFixos|parcelas):([1-9]\d{0,14}|outros)$/.test(id))
+export const idNoFluxoSchema = z.union([idBaseDoFluxoSchema, idItemDoFluxoSchema])
 
 export const fluxoSchema = z.object({
   nos: z.array(z.object({ id: idNoFluxoSchema, rotulo: z.string() })),
@@ -45,6 +52,8 @@ export const personalizacaoDashboardSchema = z.object({
 })
 
 export type ResumoMes = z.infer<typeof resumoMesSchema>
+export type IdBaseDoFluxo = z.infer<typeof idBaseDoFluxoSchema>
+export type GrupoDoFluxo = (typeof GRUPOS_DO_FLUXO)[number]
 export type IdNoFluxo = z.infer<typeof idNoFluxoSchema>
 export type Fluxo = z.infer<typeof fluxoSchema>
 export type AlertaLimite = z.infer<typeof alertaLimiteSchema>

@@ -11,9 +11,10 @@ import estilos from './DashboardPage.module.css'
 export interface CampoDoPainel {
   chave: string
   rotulo: string
-  // Escolhida pelo usuário; sem ela, o token do tema.
+  // Escolhida pelo usuário; sem ela, a do grupo (ramo do Sankey) ou o token do tema.
   cor: string | undefined
   token: string
+  grupo?: { rotulo: string; cor: string | undefined }
 }
 
 interface PainelDeCoresProps {
@@ -36,8 +37,9 @@ export function PainelDeCores({ campos, erro, onVisualizar, onConfirmar, temCore
     <div className={layout.formulario}>
       <span className={layout.nota}>A cor muda na hora e é gravada ao fechar o seletor.</span>
       <div className={estilos.camposCor}>
-        {campos.map(({ chave, rotulo, cor, token }) => {
-          const valor = cor ?? corDoToken(token)
+        {campos.map(({ chave, rotulo, cor, token, grupo }) => {
+          const valor = cor ?? grupo?.cor ?? corDoToken(token)
+          const origem = grupo ? `como ${grupo.rotulo}` : 'do tema'
           const razao = corSchema.safeParse(valor).success && corSchema.safeParse(card).success ? contraste(valor, card) : null
           const aviso =
             razao !== null && razao < CONTRASTE_GRAFICO
@@ -46,7 +48,7 @@ export function PainelDeCores({ campos, erro, onVisualizar, onConfirmar, temCore
           return (
             <CampoCor
               key={chave}
-              rotulo={cor ? rotulo : `${rotulo} (do tema)`}
+              rotulo={cor ? rotulo : `${rotulo} (${origem})`}
               valor={valor}
               aviso={aviso}
               onAlterar={(nova) => onVisualizar(chave, nova)}

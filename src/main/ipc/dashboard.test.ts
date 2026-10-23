@@ -31,12 +31,22 @@ describe('handler do dashboard', () => {
     const r = repositorios()
     r.renda.salvar({ vigenteDesde: '2026-01-01', salarioBruto: 600000 })
     const { id: categoriaId } = criarRepositorioCategorias(banco).criar({ nome: 'Moradia' })
-    r.gastosFixos.criar({ nome: 'Aluguel', valor: 150000, diaVencimento: 5, categoriaId })
-    r.parcelados.criar({ descricao: 'Notebook', valorTotal: 100000, numParcelas: 10, dataPrimeiraParcela: '2026-05-05' })
+    const aluguel = r.gastosFixos.criar({ nome: 'Aluguel', valor: 150000, diaVencimento: 5, categoriaId })
+    const notebook = r.parcelados.criar({ descricao: 'Notebook', valorTotal: 100000, numParcelas: 10, dataPrimeiraParcela: '2026-05-05' })
 
     const { resumo, fluxo, projecao } = await criarHandlersDashboard(r)['dashboard:obter']({ competencia: '2026-10' })
     expect(resumo).toMatchObject({ liquido: 497339, gastosFixos: 150000, parcelas: 10000, sobra: 337339 })
-    expect(fluxo.nos.map(({ id }) => id)).toEqual(['bruto', 'impostos', 'liquido', 'gastosFixos', 'parcelas', 'sobra'])
+    expect(fluxo.nos.map(({ id }) => id)).toEqual([
+      'bruto',
+      'impostos',
+      'liquido',
+      'gastosFixos',
+      'parcelas',
+      'sobra',
+      `gastosFixos:${aluguel.id}`,
+      `parcelas:${notebook.id}`,
+    ])
+    expect(fluxo.nos.slice(-2).map(({ rotulo }) => rotulo)).toEqual(['Aluguel', 'Notebook'])
     expect(projecao).toHaveLength(12)
     expect(projecao[0]).toEqual(resumo)
     expect(projecao.at(-1)?.competencia).toBe('2027-09')
@@ -125,6 +135,11 @@ describe('personalização dos gráficos (T-26)', () => {
     const vazia = { coresSankey: {}, posicoesSankey: {}, coresProjecao: {} }
     expect(entrada.safeParse({ ...vazia, coresSankey: { sobra: '#ABCDEF' } }).success).toBe(true)
     expect(entrada.safeParse({ ...vazia, coresSankey: { outro: '#abcdef' } }).success).toBe(false)
+    // Ramos do Sankey (D47): gasto ou parcelado pelo id, ou "outros".
+    for (const id of ['gastosFixos:3', 'parcelas:outros'])
+      expect(entrada.safeParse({ ...vazia, coresSankey: { [id]: '#abcdef' }, posicoesSankey: { [id]: { dx: 0, dy: 0 } } }).success, id).toBe(true)
+    for (const id of ['gastosFixos:0', 'gastosFixos:01', 'parcelas:-1', 'parcelas:1.5', 'sobra:1', 'gastosFixos:', 'gastosFixos:1234567890123456'])
+      expect(entrada.safeParse({ ...vazia, coresSankey: { [id]: '#abcdef' } }).success, id).toBe(false)
     expect(entrada.safeParse({ ...vazia, coresProjecao: { positiva: 'verde' } }).success).toBe(false)
     expect(entrada.safeParse({ ...vazia, posicoesSankey: { sobra: { dx: 1.5, dy: 0 } } }).success).toBe(false)
   })

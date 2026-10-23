@@ -1,4 +1,4 @@
-import { fluxoDoMes } from '../../core/dashboard/fluxo'
+import { fluxoDoMes, itensDoMes } from '../../core/dashboard/fluxo'
 import { projecao } from '../../core/dashboard/projecao'
 import { resumoDoMes, type DadosFinanceiros } from '../../core/dashboard/resumo'
 import { alertaDeLimite } from '../../core/limites'
@@ -30,7 +30,7 @@ type CanaisDashboard =
 
 // Só junta os dados dos repositórios; todo cálculo é do core (resumo, fluxo, projeção, simulação e limite).
 export function criarHandlersDashboard(repositorios: Repositorios): Pick<Handlers, CanaisDashboard> {
-  function dadosFinanceiros(): DadosFinanceiros {
+  function dadosFinanceiros() {
     return {
       rendas: repositorios.renda.listar(),
       tabelasInss: repositorios.impostos.listar('INSS'),
@@ -38,7 +38,7 @@ export function criarHandlersDashboard(repositorios: Repositorios): Pick<Handler
       dependentes: repositorios.config.ler('dependentesIrrf'),
       gastosFixos: repositorios.gastosFixos.listar(),
       parcelados: repositorios.parcelados.listar(),
-    }
+    } satisfies DadosFinanceiros
   }
 
   function financas(): Financas {
@@ -55,7 +55,7 @@ export function criarHandlersDashboard(repositorios: Repositorios): Pick<Handler
       const resumo = resumoDoMes(dados, competencia)
       return {
         resumo,
-        fluxo: fluxoDoMes(resumo),
+        fluxo: fluxoDoMes(resumo, itensDoMes(dados, competencia)),
         projecao: projecao(dados, competencia),
         alertaLimite: alertaDeLimite(resumo, repositorios.config.ler('limiteParcelas')),
       }

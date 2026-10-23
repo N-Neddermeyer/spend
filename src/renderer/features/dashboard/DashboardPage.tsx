@@ -14,7 +14,7 @@ import { Money } from '../../ui/Money'
 import { Pagina } from '../../ui/Pagina'
 import { AvisosDaWishlist } from './AvisosDaWishlist'
 import { CartaoEditavel } from './CartaoEditavel'
-import { TOKEN_DA_BARRA, TOKEN_DO_NO } from './cores'
+import { eRamo, grupoDoNo, TOKEN_DA_BARRA, tokenDoNo } from './cores'
 import estilos from './DashboardPage.module.css'
 import { PainelDeCores } from './PainelDeCores'
 import { ProjecaoChart } from './ProjecaoChart'
@@ -87,6 +87,7 @@ function GraficoDoFluxo({ dados, personalizacao }: { dados: Dashboard; personali
   const { personalizacao: atual, visualizar, salvar, erro } = personalizacao
   const comCor = (id: string, cor: string) => ({ ...atual, coresSankey: { ...atual.coresSankey, [id]: cor } })
   const titulo = `Para onde vai o dinheiro em ${formatarCompetencia(dados.resumo.competencia)}`
+  const rotuloDoNo = (id: string) => dados.fluxo.nos.find((no) => no.id === id)?.rotulo ?? id
   if (dados.fluxo.ligacoes.length === 0)
     return (
       <Card titulo={titulo}>
@@ -98,7 +99,14 @@ function GraficoDoFluxo({ dados, personalizacao }: { dados: Dashboard; personali
       titulo={titulo}
       painel={(fechar) => (
         <PainelDeCores
-          campos={dados.fluxo.nos.map(({ id, rotulo }) => ({ chave: id, rotulo, cor: atual.coresSankey[id], token: TOKEN_DO_NO[id] }))}
+          campos={dados.fluxo.nos.map(({ id, rotulo }) => ({
+            chave: id,
+            rotulo,
+            cor: atual.coresSankey[id],
+            token: tokenDoNo(id),
+            // Ramo sem cor própria segue a do grupo (Gastos fixos ou Parcelas).
+            grupo: eRamo(id) ? { rotulo: rotuloDoNo(grupoDoNo(id)), cor: atual.coresSankey[grupoDoNo(id)] } : undefined,
+          }))}
           erro={erro}
           onVisualizar={(id, cor) => visualizar(comCor(id, cor))}
           onConfirmar={(id, cor) => void salvar(comCor(id, cor))}

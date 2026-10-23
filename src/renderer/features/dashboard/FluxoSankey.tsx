@@ -12,7 +12,7 @@ import {
 } from '../../../core/dashboard/posicao-sankey'
 import { formatarPercentual, formatarReais } from '../../../core/money'
 import type { Deslocamento, Fluxo, IdNoFluxo, PersonalizacaoDashboard } from '../../../shared/schemas/dashboard'
-import { corDoNo } from './cores'
+import { corDoNo, eRamo, grupoDoNo } from './cores'
 import estilos from './DashboardPage.module.css'
 
 interface FluxoSankeyProps {
@@ -28,7 +28,17 @@ interface FluxoSankeyProps {
 const LARGURA_NO = 12
 const ESPACO_ENTRE_NOS = 24
 const AFASTAMENTO_ROTULO = 8
-const MARGEM = { top: 16, right: 120, bottom: 16, left: 8 }
+const MARGEM = { top: 16, right: 150, bottom: 16, left: 8 }
+// Altura por ramo (Gastos fixos e Parcelas abertos item a item): rótulo de 2 linhas mais o nodePadding.
+const ALTURA_POR_RAMO = 48
+// Nome de gasto ou parcelado vai até 80 caracteres; o completo fica na dica.
+const ROTULO_MAXIMO = 20
+
+// Por caractere (Array.from), para não partir emoji ao meio.
+function encurtar(texto: string): string {
+  const letras = Array.from(texto)
+  return letras.length > ROTULO_MAXIMO ? `${letras.slice(0, ROTULO_MAXIMO - 1).join('').trimEnd()}…` : texto
+}
 
 interface NoComId {
   id: IdNoFluxo
@@ -52,11 +62,11 @@ interface Arraste {
   atual: Pixels
 }
 
-// Só o que sai do Líquido é medido em "% do líquido"; o resto mostra só o valor.
+// Só o que sai do Líquido (e os ramos dele) é medido em "% do líquido"; o resto mostra só o valor.
 const DESTINOS_DO_LIQUIDO = new Set<IdNoFluxo>(['gastosFixos', 'parcelas', 'sobra'])
 
 function descricao(no: NoComId, valor: number, liquido: number): string {
-  const percentual = DESTINOS_DO_LIQUIDO.has(no.id) ? formatarPercentual(valor, liquido) : null
+  const percentual = DESTINOS_DO_LIQUIDO.has(grupoDoNo(no.id)) ? formatarPercentual(valor, liquido) : null
   return `${no.name}: ${formatarReais(valor)}${percentual ? ` (${percentual} do líquido)` : ''}`
 }
 
@@ -117,6 +127,7 @@ export default function FluxoSankey({ fluxo, liquido, cores, posicoes, onMover }
   }, [arraste, area, onMover])
 
   const indice = new Map(fluxo.nos.map(({ id }, posicao) => [id, posicao]))
+  const ramos = fluxo.nos.filter(({ id }) => eRamo(id)).length
   const dados = {
     nodes: fluxo.nos.map(({ id, rotulo }) => ({ id, name: rotulo })),
     links: fluxo.ligacoes.map(({ de, para, valor }) => ({
@@ -145,7 +156,7 @@ export default function FluxoSankey({ fluxo, liquido, cores, posicoes, onMover }
         <rect x={x + dx} y={y + dy} width={width} height={height} style={{ fill: corDoNo(no.id, cores) }} />
         <text x={xRotulo} y={y + dy + height / 2} className={estilos.rotuloFluxo}>
           <tspan x={xRotulo} dy="-0.2em">
-            {no.name}
+            {encurtar(no.name)}
           </tspan>
           <tspan x={xRotulo} dy="1.2em" className={estilos.valorFluxo}>
             {formatarReais(valor)}
@@ -175,7 +186,13 @@ export default function FluxoSankey({ fluxo, liquido, cores, posicoes, onMover }
   }
 
   return (
-    <div ref={caixa} className={estilos.grafico} role="img" aria-label="Fluxo do dinheiro no mês">
+    <div
+      ref={caixa}
+      className={estilos.grafico}
+      style={{ height: `max(var(--altura-grafico), ${ramos * ALTURA_POR_RAMO + MARGEM.top + MARGEM.bottom}px)` }}
+      role="img"
+      aria-label="Fluxo do dinheiro no mês"
+    >
       <ResponsiveContainer width="100%" height="100%">
         <Sankey
           data={dados}
@@ -185,6 +202,8 @@ export default function FluxoSankey({ fluxo, liquido, cores, posicoes, onMover }
           nodePadding={ESPACO_ENTRE_NOS}
           margin={MARGEM}
           sort={false}
+          // "left": Impostos e Sobra ficam na sua coluna, não na última (a dos ramos).
+          align="left"
         />
       </ResponsiveContainer>
     </div>

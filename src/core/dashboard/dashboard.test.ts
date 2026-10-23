@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 import type { Fluxo } from '../../shared/schemas/dashboard'
 import type { Parcelado } from '../../shared/schemas/parcelados'
 import { INSS_2026, IRRF_2025_05, IRRF_2026 } from '../impostos/tabelas-2026.fixture'
+import { somar } from '../money'
 import { calcularSalarioLiquido } from '../renda/renda'
-import { fluxoDoMes } from './fluxo'
+import { fluxoDoMes, itensDoMes, MAXIMO_DE_RAMOS } from './fluxo'
 import { projecao } from './projecao'
 import { resumoDoMes, type DadosFinanceiros } from './resumo'
 
@@ -19,7 +20,8 @@ const notebook: Parcelado = {
   quitadoEm: null,
 }
 
-const dados: DadosFinanceiros = {
+// `satisfies`: os parcelados continuam com id e descrição (os ramos do fluxo usam).
+const dados = {
   rendas: [
     { id: 1, vigenteDesde: '2026-01-01', salarioBruto: 600000 },
     { id: 2, vigenteDesde: '2026-11-15', salarioBruto: 700000 },
@@ -35,7 +37,7 @@ const dados: DadosFinanceiros = {
     { id: 2, nome: 'Academia', valor: 9000, diaVencimento: 1, categoriaId: 1, ativo: false },
   ],
   parcelados: [notebook],
-}
+} satisfies DadosFinanceiros
 
 describe('resumoDoMes', () => {
   it('líquido do salário do mês anterior − gastos fixos ativos − parcelas do mês', () => {
@@ -160,6 +162,7 @@ describe('fluxoDoMes', () => {
     ['quitação no mês', { ...dados, parcelados: [{ ...dados.parcelados[0]!, quitadoEm: '2026-10' }] }, '2026-10'],
   ])('conserva em todos os nós: %s', (_caso, cenario, competencia) => {
     exigirFluxoConsistente(fluxoDoMes(resumoDoMes(cenario, competencia)))
+    exigirFluxoConsistente(fluxoDoMes(resumoDoMes(cenario, competencia), itensDoMes(cenario, competencia)))
   })
 
   it('sem tabela de imposto o fluxo fica vazio (líquido desconhecido não é déficit)', () => {
@@ -200,5 +203,103 @@ describe('fluxoDoMes', () => {
     ])
     const vazio = { ...dados, rendas: [], gastosFixos: [], parcelados: [] }
     expect(fluxoDoMes(resumoDoMes(vazio, '2026-10'))).toEqual({ nos: [], ligacoes: [] })
+  })
+
+  describe('ramos de Gastos fixos e Parcelas', () => {
+    const tv = { ...notebook, id: 2, descricao: 'TV', valorTotal: 300000, numParcelas: 3, dataPrimeiraParcela: '2026-10-10' }
+    const comItens = {
+      ...dados,
+      gastosFixos: [...dados.gastosFixos, { id: 3, nome: 'Internet', valor: 12000, diaVencimento: 10, categoriaId: 1, ativo: true }],
+      parcelados: [notebook, tv, { ...notebook, id: 3, descricao: 'Celular', dataPrimeiraParcela: '2027-05-05' }],
+    }
+
+    it('cada gasto ativo e cada parcela do mês vira um nó ligado ao seu grupo', () => {
+      const fluxo = fluxoDoMes(resumoDoMes(comItens, '2026-10'), itensDoMes(comItens, '2026-10'))
+      // Academia está inativa e o celular só começa em 2027: ficam de fora.
+      expect(fluxo.ligacoes.slice(5)).toEqual([
+        { de: 'gastosFixos', para: 'gastosFixos:1', valor: 150000 },
+        { de: 'gastosFixos', para: 'gastosFixos:3', valor: 12000 },
+        { de: 'parcelas', para: 'parcelas:2', valor: 100000 },
+        { de: 'parcelas', para: 'parcelas:1', valor: 10000 },
+      ])
+      expect(fluxo.nos.slice(6)).toEqual([
+        { id: 'gastosFixos:1', rotulo: 'Aluguel' },
+        { id: 'gastosFixos:3', rotulo: 'Internet' },
+        { id: 'parcelas:2', rotulo: 'TV' },
+        { id: 'parcelas:1', rotulo: 'Notebook' },
+      ])
+      exigirFluxoConsistente(fluxo)
+      expect(conservacao(fluxo)['gastosFixos']).toEqual({ entra: 162000, sai: 162000 })
+    })
+
+    // itensDoMes repete a regra do resumo: se divergirem, os ramos somem (a guarda não ramifica).
+    it.each([
+      ['normal', comItens, '2026-10'],
+      ['sem renda', comItens, '2026-01'],
+      ['quitação', { ...comItens, parcelados: [{ ...notebook, quitadoEm: '2026-10' }, tv] }, '2026-10'],
+      ['depois do fim das parcelas', comItens, '2027-12'],
+    ])('os itens somam os totais do resumo: %s', (_caso, cenario, competencia) => {
+      const resumo = resumoDoMes(cenario, competencia)
+      const itens = itensDoMes(cenario, competencia)
+      expect(somar(...itens.gastosFixos.map(({ valor }) => valor))).toBe(resumo.gastosFixos)
+      expect(somar(...itens.parcelas.map(({ valor }) => valor))).toBe(resumo.parcelas)
+    })
+
+    it('quitação no mês entra pelo valor quitado', () => {
+      const quitado = { ...dados, parcelados: [{ ...notebook, quitadoEm: '2026-10' }] }
+      const resumo = resumoDoMes(quitado, '2026-10')
+      const fluxo = fluxoDoMes(resumo, itensDoMes(quitado, '2026-10'))
+      // Outubro é a 6ª de 10 parcelas de R$ 100,00: quita as 5 que faltam.
+      expect(resumo.parcelas).toBe(50000)
+      expect(fluxo.ligacoes).toContainEqual({ de: 'parcelas', para: 'parcelas:1', valor: 50000 })
+      exigirFluxoConsistente(fluxo)
+    })
+
+    it(`acima de ${MAXIMO_DE_RAMOS} itens, os maiores ficam e o resto vira "Outros"`, () => {
+      const gastosFixos = Array.from({ length: 8 }, (_, n) => ({
+        id: n + 1,
+        nome: `Gasto ${n + 1}`,
+        valor: (n + 1) * 1000,
+        diaVencimento: 1,
+        categoriaId: 1,
+        ativo: true,
+      }))
+      const muitos = { ...dados, gastosFixos }
+      const fluxo = fluxoDoMes(resumoDoMes(muitos, '2026-10'), itensDoMes(muitos, '2026-10'))
+      const ramos = fluxo.ligacoes.filter(({ de }) => de === 'gastosFixos')
+      expect(ramos).toHaveLength(MAXIMO_DE_RAMOS)
+      expect(ramos.map(({ para }) => para)).toEqual(['gastosFixos:8', 'gastosFixos:7', 'gastosFixos:6', 'gastosFixos:5', 'gastosFixos:4', 'gastosFixos:outros'])
+      expect(ramos.at(-1)?.valor).toBe(1000 + 2000 + 3000)
+      expect(fluxo.nos.find(({ id }) => id === 'gastosFixos:outros')?.rotulo).toBe('Outros gastos fixos')
+      exigirFluxoConsistente(fluxo)
+    })
+
+    it(`exatamente ${MAXIMO_DE_RAMOS} itens não criam "Outros"; empate de valor vai pelo nome`, () => {
+      const gastosFixos = ['F', 'E', 'D', 'C', 'B', 'A'].map((nome, n) => ({ id: n + 1, nome, valor: 1000, diaVencimento: 1, categoriaId: 1, ativo: true }))
+      const seis = { ...dados, gastosFixos }
+      const fluxo = fluxoDoMes(resumoDoMes(seis, '2026-10'), itensDoMes(seis, '2026-10'))
+      const nomes = fluxo.nos.filter(({ id }) => id.startsWith('gastosFixos:')).map(({ rotulo }) => rotulo)
+      expect(nomes).toEqual(['A', 'B', 'C', 'D', 'E', 'F'])
+    })
+
+    it('itens que não fecham com o total do grupo não ramificam (o nó não conservaria)', () => {
+      const resumo = resumoDoMes(dados, '2026-10')
+      const errados = { gastosFixos: [{ id: 1, nome: 'Aluguel', valor: 1 }], parcelas: [] }
+      expect(fluxoDoMes(resumo, errados)).toEqual(fluxoDoMes(resumo))
+    })
+
+    it('sem tabela de imposto continua vazio, mesmo com itens', () => {
+      const semTabela = { ...comItens, tabelasIrrf: [] }
+      expect(fluxoDoMes(resumoDoMes(semTabela, '2026-10'), itensDoMes(semTabela, '2026-10'))).toEqual({ nos: [], ligacoes: [] })
+    })
+
+    it('sem renda: o déficit cobre o líquido e os gastos ainda ramificam', () => {
+      const fluxo = fluxoDoMes(resumoDoMes(dados, '2026-01'), itensDoMes(dados, '2026-01'))
+      expect(fluxo.ligacoes).toEqual([
+        { de: 'deficit', para: 'liquido', valor: 150000 },
+        { de: 'liquido', para: 'gastosFixos', valor: 150000 },
+        { de: 'gastosFixos', para: 'gastosFixos:1', valor: 150000 },
+      ])
+    })
   })
 })
