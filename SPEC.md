@@ -61,6 +61,7 @@ Metas (verificar no build):
 
 ## 2. Stack
 Electron (electron-vite) · React · TypeScript strict · SQLite (better-sqlite3) · zod · recharts · Vitest · lucide-react · @fontsource-variable/inter.
+Mobile (Android, D48): Capacitor 7 (`@capacitor/core`, `@capacitor/filesystem`; `@capacitor/cli` e `@capacitor/android` no dev) · sql.js (D49).
 Qualquer dependência fora desta lista precisa de aprovação.
 
 ---
@@ -90,6 +91,7 @@ src/
     features/<dominio>/   # telas, componentes e hooks do domínio
     App.tsx
   agent/                  # Fase 2
+  mobile/                 # Fase 4: entrada do app Android e `window.api` do celular (D48)
 ```
 
 Molde de um domínio novo: schema em `shared/` → lógica em `core/` com teste → migração → repository → handler IPC → pasta em `renderer/features/`.
@@ -97,6 +99,7 @@ Molde de um domínio novo: schema em `shared/` → lógica em `core/` com teste 
 Regras de dependência entre camadas:
 - `core` não importa nada do projeto além de `shared`.
 - `renderer` nunca importa de `main`, `core` só quando for função pura de apresentação.
+- `mobile` (D48) monta o `window.api` do celular com handlers e repositórios de `main`; nem `renderer` nem `main` importam de `mobile`.
 - `ui/` não conhece domínio; `features/` usam `ui/`.
 
 ---

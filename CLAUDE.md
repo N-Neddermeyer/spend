@@ -1,23 +1,25 @@
 # CLAUDE.md — App de Controle de Gastos Pessoal
 
 ## Visão geral
-App desktop **local e pessoal** (um único usuário, só Windows/PC) para planejar finanças:
+App **local e pessoal** (um único usuário) para planejar finanças, no desktop (Windows) e no celular (Android, D48):
 - Renda: salário bruto → descontos (INSS/IRRF) → líquido
 - Gastos fixos mensais
 - Compras parceladas (comprometimento da renda futura)
 - Wishlist: itens que o usuário pensa em comprar, com **agente de IA local** que entende o produto e faz cotação de preço médio
 
-Fora do escopo (não implementar sem pedido explícito): gastos variáveis do dia a dia, sincronização ou armazenamento de dados na nuvem, login, versão mobile, investimentos. (O LLM na Ollama Cloud e a busca de preços são as únicas chamadas externas; nenhum dado financeiro sai do computador.)
+Fora do escopo (não implementar sem pedido explícito): gastos variáveis do dia a dia, sincronização ou armazenamento de dados na nuvem, login, iOS, investimentos. (O LLM na Ollama Cloud e a busca de preços são as únicas chamadas externas, e só no desktop; nenhum dado financeiro sai do computador nem do celular.)
 
 ## Stack
 - **Electron** + **React** + **TypeScript** (Vite)
 - **SQLite** via `better-sqlite3` (arquivo local em `app.getPath('userData')`)
 - **Ollama Cloud** (`https://ollama.com`, chave em Configurações) para o agente, modelo `gpt-oss:20b` (D35); URL e modelo ficam em `config`, então um Ollama local também funciona
 - Testes: **Vitest**
-- Node gerenciado por **fnm** (não assumir Node global)
+- Node 20 global (D8; sem fnm)
+- **Mobile (D48):** Capacitor 7 (o 8 exige Node 22) gerando app Android; banco do celular no **sql.js** com o arquivo gravado pelo `@capacitor/filesystem` (D49). JDK 21 só do projeto, em `.tools/jdk-21` (fora do git); o Java global da máquina não é usado
 
 ## Arquitetura
 - **Main process** é dono do banco, das chamadas ao Ollama e da busca web (inclusive a janela oculta do Google Shopping). Nunca acessar SQLite ou rede pelo renderer.
+- **No celular** não há main nem preload: `src/mobile/` monta o `window.api` com o mesmo contrato de `shared/ipc.ts` e roda os handlers e repositórios no próprio app. O renderer continua sem importar `main/` nem o banco. Banco independente do PC; agente e cotação só no desktop (D48).
 - **Renderer** (React) fala com o main só via IPC exposto no `preload` com `contextBridge`. `nodeIntegration: false`, `contextIsolation: true`.
 - Lógica financeira pura em `src/core/` (sem Electron, sem I/O) para ser testável.
 
@@ -72,6 +74,8 @@ Regras do agente:
 - `npm test` — testes (Vitest)
 - `npm run lint` / `npm run typecheck`
 - `npm run build` — gera instalador
+- `npm run mobile:build` — build do React para o celular + `cap sync android`
+- `npm run mobile:apk` — APK de debug em `android/app/build/outputs/apk/debug/` (usa o JDK de `.tools/jdk-21`)
 
 ## Decisões em aberto
 - Nenhuma no momento

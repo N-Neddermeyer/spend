@@ -3,10 +3,13 @@ productName: SPEND
 directories:
   output: dist
 files:
-  - out/**
+  # out/mobile é o build do app Android (D48): fica fora do instalador do desktop
+  - out/{main,preload,renderer}/**
   - package.json
   # fontes C do SQLite: o binário pré-compilado (D15) já basta
   - '!node_modules/better-sqlite3/{deps,src}/**'
+  # dependências só do celular (D48, D49)
+  - '!node_modules/{sql.js,@capacitor}/**'
 # o .npmrc já baixa o better-sqlite3 na ABI do Electron (D15); sem VS Build Tools não há como recompilar
 npmRebuild: false
 asarUnpack:

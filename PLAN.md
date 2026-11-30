@@ -60,6 +60,8 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` concluída · `[-]` cancela
 | D45 | Temas e gráficos editáveis (T-26, pedido do usuário) | Substitui o plano de editar todos os tokens. **Temas:** Padrão (`:root`, o original), Claro (brancos, cinzas claros e verde quase branco; acentos escurecidos para ≥ 4,5:1 sobre o card branco e texto do botão branco) e Escuro (cinzas neutros #121212/#1e1e1e; acentos do Padrão), todos em tokens.css como `[data-tema='…']` sem `:root` (as miniaturas do card "Tema" aplicam o tema só nelas). Escolha em Configurações, gravada em `config.tema` e aplicada no `<html>` antes do 1º desenho; `--esquema-de-cor` deixa os controles nativos claros no Claro. **Gráficos:** engrenagem no canto (ação do `Card`), visível com mouse em cima, clique ou foco; painel embaixo do gráfico com uma cor por nó do mês (a ligação segue o nó de destino, como antes) ou por barra (sobra e déficit), gravada ao fechar o seletor, e "Restaurar cores"; contraste abaixo de 3:1 sobre o card só avisa. Nós do Sankey arrastáveis, limitados à área de desenho (`core/dashboard/posicao-sankey.ts`), com o deslocamento gravado em fração da área (vale em qualquer tamanho de janela) e "Restaurar layout". Tudo em `config.personalizacao_dashboard` (`coresSankey`, `posicoesSankey`, `coresProjecao`); cor ausente = acento do tema, então trocar de tema muda só o que não foi escolhido | proposta |
 | D46 | Ofertas da busca no Google Shopping (bugfix pedido pelo usuário em 2026-10-22) | Substitui a leitura do texto da página (D4), que pegava a seção "Produtos Patrocinados" e dava a toda oferta o link da busca. **Sem patrocinados:** só os cards orgânicos visíveis (`[data-pv][jsaction]` fora dos cards de anúncio `data-dtld`). **Quais abrir:** a grade mistura carrosséis (ex.: "Opções em alta", produtos vistos antes na sessão); espera a quantidade de cards parar de crescer e abre os 12 com mais termos da busca no título (`termosEmComum`), sem repetidos, empate pela ordem da página. **Ofertas:** cada card clicado abre o painel com as lojas; cada loja vira uma oferta (loja, preço, título da loja), cerca de 12 s de cliques. **Link direto:** o `/goto` do Google do painel é resolvido pelo 302 (sem abrir a página) até a página do produto na loja; sem destino https fora do Google, a oferta fica sem link. A Apify só traz link do Google Shopping, então as ofertas dela ficam sem link. **Mercado Livre:** no máximo 3 ofertas consideradas (pelo nome da loja ou pelo domínio), as primeiras na ordem da busca. O corte fica no core (`resumirAceitas`), depois do filtro por termos ou da conferência do assistente, para as que não batem com a busca não ocuparem a vaga | proposta |
 | D47 | Ramos do Sankey (pedido do usuário em 2026-10-23) | Gastos fixos e Parcelas abrem numa 4ª coluna, um nó por gasto fixo ativo e por parcelado com parcela no mês (valor do mês, quitação inclusive), pelo nome e do maior para o menor (empate pelo nome). Até 6 ramos por grupo: com mais itens, os 5 maiores e "Outros gastos fixos"/"Outras parcelas". Id do ramo `gastosFixos:<id>`/`parcelas:<id>`/`…:outros` (`idItemDoFluxoSchema`), então cor e posição de cada ramo também ficam na personalização; sem cor própria o ramo segue a do grupo ("como Gastos fixos" no painel). Só ramifica se a soma dos itens fecha com o total do grupo. Sankey com `align="left"` (Impostos e Sobra ficam na sua coluna), rótulo do ramo encurtado em 20 caracteres (o nome inteiro na dica), "% do líquido" também nos ramos e altura do gráfico cresce 48 px por ramo acima de `--altura-grafico`. Posições arrastadas antes continuam valendo; "Restaurar layout" volta ao automático | proposta |
+| D48 | Versão mobile (pedido do usuário em 2026-11-30) | App **só Android**, feito com **Capacitor** sobre o mesmo React do desktop (core, schemas, handlers, repositórios e telas reaproveitados). Banco **independente** no celular: sem sincronização com o PC e sem nuvem, então nenhum dado financeiro sai do aparelho. Escopo: Dashboard e projeção, cadastros (renda, gastos fixos, parcelados), Wishlist com "Comprei" e "Posso comprar?", e Configurações. **Fora do celular:** agente, cotação (a busca usa a janela oculta do Electron), re-cotação e as chaves do Ollama e da Apify. Os botões desses recursos não aparecem no celular. Tira "versão mobile" do "fora do escopo" do CLAUDE.md | proposta |
+| D49 | Banco no celular (T-29) | Adaptador com a mesma parte da API do `better-sqlite3` que os repositórios usam (`prepare().get/all/run`, `transaction`, `exec`, `pragma`) sobre o **sql.js** (SQLite em WebAssembly, síncrono como o `better-sqlite3`), para os repositórios e as migrações não mudarem. O arquivo do banco fica na pasta do app (`@capacitor/filesystem`) e é regravado depois de cada transação de escrita (grava num temporário e depois renomeia). Alternativa descartada: plugin SQLite nativo assíncrono, que obrigaria a reescrever todos os repositórios com `await`. **Dependências novas a aprovar na T-28:** `@capacitor/core`, `@capacitor/filesystem` e `sql.js` (produção) e `@capacitor/cli` e `@capacitor/android` (dev). São 10 de produção, no limite exato do SPEC §1.4 | proposta |
 
 ---
 
@@ -406,6 +408,85 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` concluída · `[-]` cancela
 
   Nenhuma meta estourou. Instalador NSIS: 97 MB; `app.asar`: 62 MB. O bundle inicial cresceu 43,5 KiB desde a T-15, quase todo antes da T-26 (build do bbb32d8: 155,2 KiB); o zod (validação dos formulários) já ia no bundle inicial. A margem de JS é de 34.059 B (~33 KiB, lendo a meta como 350.000 B): a próxima feature grande no renderer deve ir para um chunk `lazy`. Regras do §1.4 conferidas: nenhuma lib proibida, nenhum `createContext`, telas fora do dashboard e o Sankey com `React.lazy`. Typecheck, lint e 458 testes OK.
 - **Sem Node (2026-10-21):** o `SPEND.exe` empacotado, aberto com `PATH` só com `C:\Windows` (sem `node` acessível), abriu o dashboard com os dados do banco real (better-sqlite3 do `app.asar.unpacked`) e o Sankey. Falta instalar o `SPEND Setup 0.1.0.exe` numa máquina limpa, sem Node e sem o projeto, para fechar o aceite. O instalador não tem certificado de assinatura configurado: o SmartScreen deve avisar "Editor desconhecido" (Mais informações → Executar assim mesmo), o que não é falha.
+
+---
+
+## Fase 4 — Mobile (Android)
+
+Decisões D48 e D49. Depois de cada task, o app do desktop continua funcionando igual (`npm run build` e `npm test` passam).
+
+### T-28 · Base do app Android
+- [~] Concluída
+- **Objetivo:** gerar com Capacitor um APK de debug que abre o React do SPEND no emulador e num celular, sem mexer no app do desktop.
+- **Arquivos:** `capacitor.config.ts`, `android/` (gerado pelo `cap add android`; `AndroidManifest.xml` e `res/xml/sem_backup.xml` ajustados), `electron-builder.yml`, `src/mobile/` (`index.html`, `main.ts`, `instalar-api.ts`), `vite.mobile.config.ts`, `scripts/android.mjs` (Gradle com o JDK do projeto), `package.json` (`mobile:build`, `mobile:apk`), `tsconfig.web.json`, `tsconfig.node.json`, `eslint.config.mjs`, `.gitignore` (`.tools/`), `.gitattributes` (`*.bat` em CRLF), `CLAUDE.md`, `SPEC.md`, `PLAN.md`
+- **Depende de:** D48, D49 aprovadas; dependências aprovadas pelo usuário (2026-11-30)
+- **Aceite:**
+  - JDK 21 instalado (a máquina tem o 19) e versão do Capacitor fixada, compatível com o Node 20 (D8).
+  - APK de debug abre a tela inicial no emulador e num celular Android real.
+  - O build do Electron e os testes continuam passando.
+- **Feito em 2026-11-30:**
+  - Capacitor **7.6.10** (o 8 exige Node 22 e o 9 exige Node 24), `@capacitor/filesystem` 7.1.9, `sql.js` 1.16.0 e `@types/sql.js` 1.16.1 (dev). 10 dependências de produção.
+  - JDK 21 (Temurin 21.0.13.1, sha256 conferido) em `.tools/jdk-21`, a pedido do usuário só nesta pasta: o `scripts/android.mjs` passa `JAVA_HOME` só para o Gradle; o Java global (19) não mudou.
+  - No celular, o `window.api` responde a todo canal com "Ainda não disponível no celular" até a T-29.
+  - APK de debug (4,7 MB) instalado no emulador Pixel 7 (Android 17): o React abre com o menu e o Dashboard mostrando esse erro. Layout de desktop espremido (fica para a T-31) e o campo de mês com o nome em inglês, que segue o idioma do emulador.
+  - Typecheck, lint, 482 testes e `electron-vite build` passam.
+  - Revisão: `allowBackup="false"` e regras de extração vazias (o Auto Backup mandaria o banco para o Google Drive), sem a permissão `INTERNET`, `out/mobile`, `sql.js` e `@capacitor` fora do instalador do desktop, e `mobile` como camada no ESLint e no SPEC §3. Testes de exemplo do template removidos.
+  - **Falta:** abrir o APK num celular Android real.
+
+### T-29 · Banco no celular
+- [ ] Concluída
+- **Objetivo:** usar os mesmos repositórios e migrações no celular, sobre o sql.js com o banco gravado em arquivo (D49).
+- **Arquivos:** `src/main/db/connection.ts` (tipo `Banco` vira a interface mínima usada pelos repositórios), `src/mobile/db/` (adaptador do sql.js e gravação do arquivo) + testes
+- **Depende de:** T-28
+- **Aceite:**
+  - Os testes dos repositórios rodam com os dois bancos (`better-sqlite3` e adaptador) e passam.
+  - `ehErroSqlite` reconhece as violações de UNIQUE e FK também no sql.js.
+  - CSP do `src/mobile/index.html` com `'wasm-unsafe-eval'` (o WebView bloqueia o `.wasm` sem isso) e a ponte do Capacitor carregando com ela no celular real (revisão da T-28).
+  - No celular, os dados continuam lá depois de fechar o app à força e reabrir.
+
+### T-30 · Telas no celular
+- [ ] Concluída
+- **Objetivo:** o `window.api` do celular chama o despachante no próprio app, com os handlers do escopo da D48; a tela esconde o que não existe no celular.
+- **Arquivos:** `src/mobile/api.ts`, `src/main/ipc/index.ts` (despachante aceita só parte dos canais), `src/shared/ipc.ts` (plataforma), `src/renderer/` (esconder Refinar, Cotar, Re-cotar, cotação rápida, assistente e os cards do Ollama e da Apify), regra do ESLint impedindo o renderer de importar `db/`
+- **Depende de:** T-29
+- **Aceite:**
+  - Dashboard, Renda, Gastos fixos, Parcelados, Wishlist (Comprei e Posso comprar?) e Configurações funcionam no emulador.
+  - Nenhuma chamada de rede sai do app (conferido no DevTools do WebView).
+  - Canal fora do escopo responde com erro, sem quebrar.
+
+### T-31 · Layout para celular
+- [ ] Concluída
+- **Objetivo:** telas usáveis em tela de celular: menu lateral recolhido, uma coluna, gráficos legíveis e botão voltar do Android.
+- **Menu (pedido do usuário em 2026-11-30):** em tela estreita, só um ícone de menu no canto superior esquerdo. Tocar nele abre a barra lateral por cima da tela, cobrindo o conteúdo, e tocar de novo a fecha. Escolher uma tela também fecha o menu.
+- **Arquivos:** `src/renderer/App.tsx` + `.module.css`, `ui/` e CSS das telas (media queries por largura, sem detectar plataforma), `src/mobile/` (botão voltar)
+- **Depende de:** T-30
+- **Aceite:**
+  - Todas as telas em 360×800 e 412×915 sem rolagem horizontal da página; alvos de toque com ≥ 44 px.
+  - Sankey e projeção legíveis em 360 px.
+  - Menu: o ícone abre e fecha a barra lateral por cima do conteúdo; com o menu aberto, Voltar fecha o menu.
+  - Voltar fecha o card aberto; no Dashboard, sai do app.
+  - O layout do desktop não muda (conferido com fotos antes e depois).
+
+### T-32 · Cópia do banco no celular
+- [ ] Concluída
+- **Objetivo:** como o banco do celular é independente (D48), permitir exportar e importar o arquivo `.db`. Serve de backup e também para começar o celular com uma cópia do banco do PC (cópia única, não sincronização).
+- **Arquivos:** `src/mobile/` (exportar e importar), `src/renderer/features/config/`, `src/main/db/migrate.ts` (banco importado de versão antiga é migrado; de versão mais nova é recusado, D16)
+- **Depende de:** T-30
+- **Aceite:**
+  - Exportar gera um `.db` que o app do desktop abre.
+  - Importar o `spend.db` do PC mostra os mesmos números no Dashboard do celular.
+  - Arquivo inválido é recusado sem apagar o banco atual.
+  - O FileProvider (`res/xml/file_paths.xml`, hoje com o `external-path` do template) expõe só a pasta da exportação (revisão da T-28).
+
+### T-33 · APK de release e auditoria mobile
+- [ ] Concluída
+- **Objetivo:** APK assinado com ícone e splash do SPEND, e metas do SPEC §1.4 medidas no celular.
+- **Arquivos:** `android/` (ícone, splash, versão), assinatura com keystore fora do repositório (e no `.gitignore`), `PLAN.md` (medição)
+- **Depende de:** T-31, T-32
+- **Aceite:**
+  - O APK de release instala e abre num celular real, sem cabo nem Android Studio.
+  - JS ≤ 350 KB gzip (o `.wasm` do sql.js medido à parte), abertura a frio até o Dashboard ≤ 2 s e tamanho do APK registrado.
+  - Senha e arquivo da keystore fora do git (`git grep` sem resultado).
 
 ---
 

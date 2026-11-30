@@ -15,7 +15,7 @@ const proibir = (...grupos) => ({
 })
 
 export default tseslint.config(
-  { ignores: ['out/', 'dist/', 'node_modules/'] },
+  { ignores: ['out/', 'dist/', 'node_modules/', '.tools/', 'android/'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -26,7 +26,7 @@ export default tseslint.config(
   },
   {
     files: ['src/main/**/*.ts', 'src/preload/**/*.ts'],
-    rules: proibir(camada('renderer')),
+    rules: proibir(camada('renderer'), camada('mobile')),
   },
   {
     files: ['src/main/**/*.ts'],
@@ -39,12 +39,17 @@ export default tseslint.config(
       ...reactHooks.configs.recommended.rules,
       // Diálogos nativos travam o teclado dos campos no Electron/Windows; confirmar dentro da página.
       'no-alert': 'error',
-      ...proibir(camada('main'), camada('preload'), camada('agent'), NATIVOS),
+      ...proibir(camada('main'), camada('preload'), camada('agent'), camada('mobile'), NATIVOS),
     },
   },
   {
     files: ['src/renderer/ui/**/*.{ts,tsx}'],
-    rules: proibir(camada('main'), camada('preload'), camada('agent'), camada('features'), NATIVOS),
+    rules: proibir(camada('main'), camada('preload'), camada('agent'), camada('features'), camada('mobile'), NATIVOS),
+  },
+  {
+    // Celular (D48): sem Electron, sem módulos nativos do Node e sem tocar nas telas por dentro.
+    files: ['src/mobile/**/*.ts'],
+    rules: proibir(camada('preload'), camada('agent'), camada('features'), NATIVOS),
   },
   {
     files: ['src/core/**/*.ts'],
